@@ -23,8 +23,16 @@ Deux couches, comme WorldCocoon :
 
 ## Lancer en développement
 
-Prérequis : Node.js 20+, Rust (stable), et les dépendances Linux de Tauri :
-`sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libayatana-appindicator3-dev librsvg2-dev` (Debian/Ubuntu).
+Prérequis : Node.js 20+ et Rust (stable). Sur Linux (Debian/Ubuntu), les dépendances système du webview
+sont détectées et installées automatiquement par le script de lancement.
+
+**Le plus simple — le script de lancement gère tout** (vérification des outils, dépendances système
+Linux, `npm ci`, lancement) :
+
+- **Linux / macOS** : `./run.sh` (build release : `./run.sh build`)
+- **Windows** : double-clic sur `run.bat` (build release : `run.bat build`)
+
+En manuel, équivalent à :
 
 ```bash
 npm install

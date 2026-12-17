@@ -9,7 +9,8 @@ du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dan
 - [x] Cœur Rust `src-tauri/src/core/` : `storage` (project.json, documents/*.html), `project` (arbre de nodes, racine « Livre », corbeille), `recents`
 - [x] Commandes Tauri : créer/ouvrir un projet, arbre (ajouter/renommer/supprimer), lire/écrire un document, récents
 - [x] Page d'accueil (Nouveau / Ouvrir / Récents) + écran projet (arborescence + éditeur)
-- [x] Tests `cargo test` (9 tests) + build binaire vérifié
+- [x] Tests `cargo test` + build binaire vérifié
+- [x] Scripts de lancement `run.sh` / `run.bat` (vérification Node/Rust, deps système Linux, `npm ci`, lancement, mode `build`)
 
 ## Phase 1 — Cœur v0 ✅
 
