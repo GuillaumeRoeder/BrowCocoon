@@ -106,15 +106,20 @@
         </main>
 
         <aside id="right-panel">
+          <div id="notes-block">
+            <div class="panel-header">Notes · <span id="notes-node"></span></div>
+            <textarea id="node-notes" placeholder="Notes sur ce node… (enregistrées automatiquement)"></textarea>
+          </div>
           <div class="tabs">
             <button class="tab active" data-tab="wiki">Wiki</button>
             <button class="tab" data-tab="glossary">Glossaire</button>
           </div>
           <div id="wiki-pane">
             <button id="btn-add-wiki" class="btn small">＋ Nouvelle note</button>
-            <ul id="wiki-list" class="panel-list"></ul>
-            <textarea id="wiki-editor" placeholder="Contenu de la note…"></textarea>
-            <button id="btn-save-wiki" class="btn small">Enregistrer la note</button>
+            <div class="wiki-split">
+              <ul id="wiki-list" class="panel-list"></ul>
+              <textarea id="wiki-editor" placeholder="Contenu de la note…"></textarea>
+            </div>
           </div>
           <div id="glossary-pane" class="hidden">
             <button id="btn-add-term" class="btn small">＋ Ajouter un terme</button>

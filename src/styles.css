@@ -286,8 +286,14 @@ body {
   border-bottom: 2px solid transparent;
 }
 .tab.active { color: var(--text); border-bottom-color: var(--accent); }
-#wiki-pane, #glossary-pane { padding: 0.5rem; display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto; }
-#wiki-editor { min-height: 10rem; resize: vertical; border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem; background: var(--bg); color: var(--text); font-family: inherit; }
+#wiki-pane, #glossary-pane { padding: 0.5rem; display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto; flex: 1; }
+#wiki-editor { flex: 1; min-height: 10rem; resize: none; border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem; background: var(--bg); color: var(--text); font-family: inherit; }
+.wiki-split { display: flex; gap: 0.4rem; flex: 1; min-height: 0; }
+.wiki-split #wiki-list { width: 42%; overflow-y: auto; border-right: 1px solid var(--border); padding-right: 0.3rem; }
+.wiki-split #wiki-editor { width: 58%; }
+#notes-block { border-bottom: 1px solid var(--border); padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.3rem; }
+#notes-block .panel-header { border-top: none; padding: 0; }
+#node-notes { min-height: 5rem; max-height: 10rem; resize: vertical; border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem; background: var(--bg); color: var(--text); font-family: inherit; font-size: 0.85rem; }
 
 /* --- Modales --- */
 .modal {
