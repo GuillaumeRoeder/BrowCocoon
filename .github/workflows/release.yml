@@ -71,7 +71,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist-release
-          pattern: BrowCocoon-*
+          pattern: "*"
           merge-multiple: true
 
       - name: Créer la release avec les binaires
