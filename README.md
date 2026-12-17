@@ -58,3 +58,8 @@ npx tauri build                   # binaire + paquets (deb, rpm, AppImage, MSI�
 ## Feuille de route
 
 Voir [docs/ROADMAP.md](docs/ROADMAP.md) : port progressif des fonctionnalités de WorldCocoon (v0 → v2.2).
+
+## CI et releases
+
+- `.github/workflows/tests.yml` : à chaque PR, build du frontend + `cargo clippy -D warnings` + `cargo test`
+- `.github/workflows/release.yml` : à chaque tag `v*`, build en matrice (Windows `.msi`, Linux `.AppImage`) et publication automatique de la Release GitHub. Prérequis compte : `Settings → Actions → General` → « Allow all actions » + « Read and write ».

@@ -1,0 +1,83 @@
+name: Release
+
+# Déclenché par un tag v* (ex. v0.1.0) ou manuellement (workflow_dispatch = build sans publier).
+# Prérequis compte GitHub : Settings -> Actions -> General -> « Allow all actions »
+# et Workflow permissions « Read and write » (déjà requis pour WorldCocoon).
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: BrowCocoon-windows-x64.msi
+          # ubuntu-22.04 (glibc 2.35) : binaire Linux compatible distros anciennes (Debian 12, Pop!_OS...)
+          - os: ubuntu-22.04
+            artifact: BrowCocoon-linux-x86_64.AppImage
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Dépendances système du webview (Linux uniquement)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libayatana-appindicator3-dev librsvg2-dev pkg-config build-essential
+
+      - name: Dépendances JS + build du frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Build Tauri
+        run: npx tauri build
+
+      - name: Renommer le paquet
+        shell: bash
+        run: |
+          mkdir -p dist-release
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            cp src-tauri/target/release/bundle/msi/*.msi "dist-release/${{ matrix.artifact }}"
+          else
+            cp src-tauri/target/release/bundle/appimage/*.AppImage "dist-release/${{ matrix.artifact }}"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist-release/${{ matrix.artifact }}
+          retention-days: 5
+
+  release:
+    name: Publier la Release GitHub
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+          pattern: BrowCocoon-*
+          merge-multiple: true
+
+      - name: Créer la release avec les binaires
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist-release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "BrowCocoon $GITHUB_REF_NAME" \
+            --notes "Binaires 100 % locaux : BrowCocoon-windows-x64.msi (Windows) et BrowCocoon-linux-x86_64.AppImage (Linux). Le .deb déclare ses dépendances webkit2gtk et s'installe en un double-clic sur Debian/Ubuntu. Aucune donnée n'est transmise : chaque projet reste un dossier « cocon » copiable."

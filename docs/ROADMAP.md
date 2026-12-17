@@ -34,5 +34,5 @@ du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dan
 
 ## En continu
 
-- Tests : `cargo test` pour le cœur + checklist manuel adaptée de `docs/TESTING.md` de WorldCocoon
-- CI GitHub Actions : tests + build des binaires Windows/Linux à chaque PR
+- Tests : `cargo test` + `cargo clippy -D warnings` pour le cœur + checklist manuel (voir README)
+- CI GitHub Actions ✅ : `tests.yml` (build frontend + clippy + cargo test à chaque PR) et `release.yml` (tag `v*` → binaires Windows/Linux publiés dans la Release)
