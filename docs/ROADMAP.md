@@ -11,13 +11,13 @@ du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dan
 - [x] Page d'accueil (Nouveau / Ouvrir / Récents) + écran projet (arborescence + éditeur)
 - [x] Tests `cargo test` (9 tests) + build binaire vérifié
 
-## Phase 1 — Cœur v0 (en cours)
+## Phase 1 — Cœur v0 ✅
 
 - [x] Éditeur WYSIWYG `contenteditable` + barre de formatage (gras/italique/souligné/alignements)
 - [x] Sauvegarde dynamique (debounce) + indicateur « non sauvegardé » + compteur de mots
-- [ ] Glisser-déposer dans l'arbre, corbeille visible avec restauration
-- [ ] Raccourcis typographiques (`---` → —), Entrée = nouveau paragraphe
-- [ ] Export PDF (print-to-PDF webview), ODT/DOCX (générés en Rust)
+- [x] Glisser-déposer dans l'arbre (avant/après un node, ou à la racine), corbeille visible avec restauration
+- [x] Raccourcis typographiques (`---` → —), Entrée = nouveau paragraphe `<p>`
+- [x] Export PDF (impression webview, zone d'impression dédiée), ODT/DOCX (zips générés en Rust, testés)
 
 ## Phase 2 — Confort v1
 

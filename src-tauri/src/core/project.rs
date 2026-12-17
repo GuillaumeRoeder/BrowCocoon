@@ -153,6 +153,124 @@ pub fn delete_node(data: &mut Value, id: &str) -> bool {
     false
 }
 
+/// Détache un node de l'arbre (quel que soit son niveau) et le retourne.
+fn detach_node(tree: &mut Vec<Value>, id: &str) -> Option<Value> {
+    if let Some(pos) = tree.iter().position(|n| n.get("id").and_then(Value::as_str) == Some(id)) {
+        return Some(tree.remove(pos));
+    }
+    for node in tree.iter_mut() {
+        if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
+            if let Some(found) = detach_node(children, id) {
+                return Some(found);
+            }
+        }
+    }
+    None
+}
+
+/// True si `id` est dans le sous-arbre de `node` (ou est le node lui-même).
+pub fn is_in_subtree(node: &Value, id: &str) -> bool {
+    if node.get("id").and_then(Value::as_str) == Some(id) {
+        return true;
+    }
+    if let Some(children) = node.get("children").and_then(Value::as_array) {
+        return children.iter().any(|c| is_in_subtree(c, id));
+    }
+    false
+}
+
+/// Déplace un node (et son sous-arbre) sous `new_parent_id` (racine si `None`), à l'`index` donné
+/// (en fin de liste si `None`). Refuse de déplacer un node sous lui-même.
+pub fn move_node(data: &mut Value, id: &str, new_parent_id: Option<&str>, index: Option<usize>) -> bool {
+    let root_id = ensure_root(data);
+    let parent = new_parent_id.unwrap_or(&root_id).to_string();
+    {
+        let tree = match data.get("tree").and_then(Value::as_array) {
+            Some(t) => t,
+            None => return false,
+        };
+        if let Some(node) = find_node(tree, id) {
+            if is_in_subtree(node, &parent) {
+                return false;
+            }
+        } else {
+            return false;
+        }
+    }
+    let node = {
+        let tree = data.get_mut("tree").and_then(Value::as_array_mut).unwrap();
+        match detach_node(tree, id) {
+            Some(n) => n,
+            None => return false,
+        }
+    };
+    let tree = data.get_mut("tree").and_then(Value::as_array_mut).unwrap();
+    let target = match find_node_mut(tree, &parent) {
+        Some(t) => t,
+        None => return false,
+    };
+    let children = target
+        .as_object_mut()
+        .expect("un node doit être un objet")
+        .entry("children")
+        .or_insert(Value::Array(vec![]))
+        .as_array_mut()
+        .expect("children doit être un tableau");
+    match index {
+        Some(i) => {
+            let i = i.min(children.len());
+            children.insert(i, node);
+        }
+        None => children.push(node),
+    }
+    true
+}
+
+/// Restaure un node de la corbeille vers la racine « Livre ». Retourne true si trouvé.
+pub fn restore_node(data: &mut Value, id: &str) -> bool {
+    let root_id = ensure_root(data);
+    let node = {
+        let trash = match data.get_mut("trash").and_then(Value::as_array_mut) {
+            Some(t) => t,
+            None => return false,
+        };
+        match trash.iter().position(|n| n.get("id").and_then(Value::as_str) == Some(id)) {
+            Some(pos) => trash.remove(pos),
+            None => return false,
+        }
+    };
+    let tree = data.get_mut("tree").and_then(Value::as_array_mut).unwrap();
+    if let Some(root) = find_node_mut(tree, &root_id) {
+        root.as_object_mut()
+            .expect("un node doit être un objet")
+            .entry("children")
+            .or_insert(Value::Array(vec![]))
+            .as_array_mut()
+            .expect("children doit être un tableau")
+            .push(node);
+        return true;
+    }
+    false
+}
+
+/// Collecte les documents du manuscrit dans l'ordre de l'arbre : (titre, id), racine exclue.
+pub fn collect_documents(tree: &[Value], out: &mut Vec<(String, String)>) {
+    for node in tree {
+        if node.get("type").and_then(Value::as_str) == Some("node") {
+            let is_root = node.get("root").and_then(Value::as_bool).unwrap_or(false);
+            if !is_root {
+                out.push((
+                    node.get("title").and_then(Value::as_str).unwrap_or("").to_string(),
+                    node.get("id").and_then(Value::as_str).unwrap_or("").to_string(),
+                ));
+            }
+        }
+        if let Some(children) = node.get("children").and_then(Value::as_array) {
+            collect_documents(children, out);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -205,5 +323,57 @@ mod tests {
         let tree = data["tree"].as_array().unwrap();
         assert_eq!(tree[0]["children"].as_array().unwrap().len(), 0);
         assert_eq!(data["trash"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn move_node_reorders_and_reparents() {
+        let mut data = sample();
+        let a = add_node(&mut data, None, "A").unwrap();
+        let b = add_node(&mut data, None, "B").unwrap();
+        let c = add_node(&mut data, Some(a["id"].as_str().unwrap()), "C").unwrap();
+        // déplacer C sous la racine, avant B
+        assert!(move_node(&mut data, c["id"].as_str().unwrap(), None, Some(1)));
+        let tree = data["tree"].as_array().unwrap();
+        let root_children = tree[0]["children"].as_array().unwrap();
+        assert_eq!(root_children[0]["title"], "A");
+        assert_eq!(root_children[1]["title"], "C");
+        assert_eq!(root_children[2]["title"], "B");
+        assert_eq!(tree[0]["children"][0]["children"].as_array().unwrap().len(), 0);
+        // déplacer B sous A
+        assert!(move_node(&mut data, b["id"].as_str().unwrap(), Some(a["id"].as_str().unwrap()), None));
+        let tree = data["tree"].as_array().unwrap();
+        assert_eq!(tree[0]["children"][0]["children"][0]["title"], "B");
+    }
+
+    #[test]
+    fn move_node_refuses_own_subtree() {
+        let mut data = sample();
+        let a = add_node(&mut data, None, "A").unwrap();
+        let _c = add_node(&mut data, Some(a["id"].as_str().unwrap()), "C").unwrap();
+        assert!(!move_node(&mut data, a["id"].as_str().unwrap(), Some(a["id"].as_str().unwrap()), None));
+        assert!(!move_node(&mut data, a["id"].as_str().unwrap(), Some(_c["id"].as_str().unwrap()), None));
+    }
+
+    #[test]
+    fn restore_node_moves_back_to_root() {
+        let mut data = sample();
+        let node = add_node(&mut data, None, "À restaurer").unwrap();
+        assert!(delete_node(&mut data, node["id"].as_str().unwrap()));
+        assert!(restore_node(&mut data, node["id"].as_str().unwrap()));
+        assert_eq!(data["trash"].as_array().unwrap().len(), 0);
+        let tree = data["tree"].as_array().unwrap();
+        assert_eq!(tree[0]["children"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn collect_documents_walks_tree_in_order() {
+        let mut data = sample();
+        let a = add_node(&mut data, None, "A").unwrap();
+        let _b = add_node(&mut data, Some(a["id"].as_str().unwrap()), "B").unwrap();
+        add_node(&mut data, None, "C").unwrap();
+        let mut docs = Vec::new();
+        collect_documents(data["tree"].as_array().unwrap(), &mut docs);
+        let titles: Vec<&str> = docs.iter().map(|(t, _)| t.as_str()).collect();
+        assert_eq!(titles, vec!["A", "B", "C"]);
     }
 }

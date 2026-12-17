@@ -4,7 +4,7 @@
 
 mod core;
 
-use core::{project, recents, storage};
+use core::{exporters, project, recents, storage};
 use serde_json::{json, Value};
 use std::path::Path;
 
@@ -86,6 +86,44 @@ fn write_document(path: String, doc_id: String, html: String) -> Result<(), Stri
     storage::write_document(Path::new(&path), &doc_id, &html)
 }
 
+/// Déplace un node (glisser-déposer) sous un nouveau parent, à l'index donné.
+#[tauri::command]
+fn move_node(path: String, id: String, new_parent_id: Option<String>, index: Option<usize>) -> Result<bool, String> {
+    let root = Path::new(&path);
+    let mut data = recents::load_data(&path)?;
+    let ok = project::move_node(&mut data, &id, new_parent_id.as_deref(), index);
+    storage::save_project(root, &mut data)?;
+    Ok(ok)
+}
+
+/// Restaure un node de la corbeille vers la racine.
+#[tauri::command]
+fn restore_node(path: String, id: String) -> Result<bool, String> {
+    let root = Path::new(&path);
+    let mut data = recents::load_data(&path)?;
+    let ok = project::restore_node(&mut data, &id);
+    storage::save_project(root, &mut data)?;
+    Ok(ok)
+}
+
+/// Recharge le dict du projet sans toucher aux récents.
+#[tauri::command]
+fn get_project(path: String) -> Result<Value, String> {
+    recents::load_data(&path)
+}
+
+/// HTML combiné du manuscrit (export PDF par impression de la webview).
+#[tauri::command]
+fn manuscript_html(path: String) -> Result<String, String> {
+    exporters::manuscript_html(Path::new(&path))
+}
+
+/// Exporte le manuscrit en ODT ou DOCX.
+#[tauri::command]
+fn export_manuscript(path: String, format: String, out_path: String) -> Result<(), String> {
+    exporters::export_manuscript(Path::new(&path), &format, Path::new(&out_path))
+}
+
 /// Liste les projets récents.
 #[tauri::command]
 fn list_recents() -> Result<Vec<recents::Recent>, String> {
@@ -110,6 +148,11 @@ fn main() {
             delete_node,
             read_document,
             write_document,
+            move_node,
+            restore_node,
+            get_project,
+            manuscript_html,
+            export_manuscript,
             list_recents,
             remove_recent,
         ])

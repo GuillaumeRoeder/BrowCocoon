@@ -34,10 +34,18 @@ npx tauri dev      # lance Vite + l'app avec rechargement à chaud
 ## Tester et builder
 
 ```bash
-cd src-tauri && cargo test        # tests du cœur Rust
+cd src-tauri && cargo test        # tests du cœur Rust (15 tests)
 npm run build                     # build du frontend
 npx tauri build                   # binaire + paquets (deb, rpm, AppImage, MSI…)
 ```
+
+### Checklist de test manuel (à chaque évolution)
+
+1. **Accueil** : créer un projet (dossier racine choisi d'abord, nom du projet → sous-dossier créé), le retrouver dans les récents, le rouvrir
+2. **Arbre** : ajouter un node racine / un enfant, renommer (double-clic), envoyer à la corbeille, restaurer depuis la corbeille, réorganiser par glisser-déposer
+3. **Éditeur** : gras/italique/souligné/alignements, `---` devient `—`, Entrée crée un nouveau paragraphe, compteur de mots, sauvegarde auto (indicateur « non sauvegardé »)
+4. **Export** : PDF (bouton PDF → « Enregistrer en PDF »), ODT et DOCX (boutons dédiés → ouvrables dans LibreOffice)
+5. **Compatibilité** : ouvrir avec BrowCocoon un cocon créé par WorldCocoon (Python) — il doit s'ouvrir tel quel
 
 ## Feuille de route
 

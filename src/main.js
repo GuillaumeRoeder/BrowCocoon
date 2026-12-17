@@ -1,6 +1,6 @@
 import "./styles.css";
 import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 
 const state = {
   root: null,
@@ -10,6 +10,9 @@ const state = {
 };
 
 const $ = (sel) => document.querySelector(sel);
+
+// Entrée = nouveau paragraphe <p> (et non <div>/<br>)
+document.execCommand("defaultParagraphSeparator", false, "p");
 
 /* ---------- Écran d'accueil ---------- */
 
@@ -58,14 +61,21 @@ async function openProject(root) {
   state.root = result.root;
   state.data = result.data;
   state.currentDocId = null;
+  state.dirty = false;
   $("#project-name").textContent = state.data.name;
   $("#home-screen").classList.add("hidden");
   $("#project-screen").classList.remove("hidden");
   renderTree();
-  await refreshRecents();
+  renderTrash();
   const first = firstLeaf(state.data.tree);
   if (first) selectNode(first.id);
   else $("#editor").innerHTML = "";
+}
+
+async function reloadProject() {
+  state.data = await invoke("get_project", { path: state.root });
+  renderTree();
+  renderTrash();
 }
 
 function firstLeaf(tree) {
@@ -89,6 +99,16 @@ function findNode(tree, id) {
   return null;
 }
 
+/// Retourne { parent, index } du node d'id donné (parent = null si à la racine de l'arbre).
+function findParent(tree, id, parent = null) {
+  for (let i = 0; i < (tree || []).length; i++) {
+    if (tree[i].id === id) return { parent, index: i };
+    const found = findParent(tree[i].children, id, tree[i]);
+    if (found) return found;
+  }
+  return null;
+}
+
 /* ---------- Arborescence ---------- */
 
 function renderTree() {
@@ -101,6 +121,8 @@ function renderNode(node) {
   const li = document.createElement("li");
   const row = document.createElement("div");
   row.className = "node-row" + (node.id === state.currentDocId ? " active" : "");
+  row.dataset.id = node.id;
+  if (node.type === "node" && !node.root) row.draggable = true;
   const title = document.createElement("span");
   title.className = "node-title";
   title.textContent = node.title || "(sans titre)";
@@ -121,6 +143,7 @@ function renderNode(node) {
     row.appendChild(actions);
   }
   row.onclick = () => selectNode(node);
+  setupDragDrop(row, node, li);
   li.appendChild(row);
   if (node.children && node.children.length) {
     const sub = document.createElement("ul");
@@ -130,52 +153,105 @@ function renderNode(node) {
   return li;
 }
 
-async function persistTree() {
-  await invoke("save_tree", { path: state.root, tree: state.data.tree });
+/* ---------- Glisser-déposer ---------- */
+
+function setupDragDrop(row, node, li) {
+  row.addEventListener("dragstart", (e) => {
+    e.dataTransfer.setData("text/plain", node.id);
+    e.dataTransfer.effectAllowed = "move";
+  });
+  row.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    const rect = row.getBoundingClientRect();
+    const before = e.clientY - rect.top < rect.height / 2;
+    row.classList.toggle("drop-before", before);
+    row.classList.toggle("drop-after", !before);
+  });
+  row.addEventListener("dragleave", () => {
+    row.classList.remove("drop-before", "drop-after");
+  });
+  row.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    row.classList.remove("drop-before", "drop-after");
+    const draggedId = e.dataTransfer.getData("text/plain");
+    if (!draggedId || draggedId === node.id) return;
+    const rect = row.getBoundingClientRect();
+    const before = e.clientY - rect.top < rect.height / 2;
+    const loc = findParent(state.data.tree, node.id);
+    if (!loc) return;
+    const parentId = loc.parent ? loc.parent.id : null;
+    let index = before ? loc.index : loc.index + 1;
+    // si on déplace vers le haut dans la même liste, l'index final est décalé
+    const draggedLoc = findParent(state.data.tree, draggedId);
+    if (draggedLoc && draggedLoc.parent === loc.parent && draggedLoc.index < index) index -= 1;
+    await invoke("move_node", { path: state.root, id: draggedId, newParentId: parentId, index });
+    await reloadProject();
+  });
+}
+
+// Déposer dans la zone vide de l'arbre = déplacer à la racine
+$("#tree").addEventListener("dragover", (e) => e.preventDefault());
+$("#tree").addEventListener("drop", async (e) => {
+  if (e.target.id !== "tree") return;
+  const draggedId = e.dataTransfer.getData("text/plain");
+  if (!draggedId) return;
+  await invoke("move_node", { path: state.root, id: draggedId, newParentId: null, index: null });
+  await reloadProject();
+});
+
+/* ---------- Corbeille ---------- */
+
+function renderTrash() {
+  const ul = $("#trash");
+  ul.innerHTML = "";
+  for (const node of state.data.trash || []) {
+    const li = document.createElement("li");
+    const row = document.createElement("div");
+    row.className = "node-row trash-row";
+    const title = document.createElement("span");
+    title.className = "node-title";
+    title.textContent = node.title || "(sans titre)";
+    const restore = document.createElement("button");
+    restore.textContent = "↩";
+    restore.title = "Restaurer à la racine";
+    restore.onclick = async () => {
+      await invoke("restore_node", { path: state.root, id: node.id });
+      await reloadProject();
+    };
+    row.append(title, restore);
+    li.appendChild(row);
+    ul.appendChild(li);
+  }
+}
+
+/* ---------- Opérations sur les nodes ---------- */
+
+async function addChildNode(parentId, title) {
+  return await invoke("add_node", { path: state.root, parentId, title });
 }
 
 async function addChild(parent) {
-  const node = await invoke("add_node", {
-    path: state.root,
-    parentId: parent.id,
-    title: "Nouveau node",
-  });
-  const found = findNode(state.data.tree, parent.id);
-  if (found) {
-    found.children = found.children || [];
-    found.children.push(node);
-  }
-  await persistTree();
-  renderTree();
-  selectNode(node);
+  const node = await addChildNode(parent.id, "Nouveau node");
+  await reloadProject();
+  const fresh = findNode(state.data.tree, node.id);
+  if (fresh) selectNode(fresh);
 }
 
 async function renameNode(node) {
-  const title = window.prompt ? null : null;
   const newTitle = prompt("Nouveau titre :", node.title || "");
   if (newTitle === null || newTitle === node.title) return;
   await invoke("rename_node", { path: state.root, id: node.id, title: newTitle });
-  node.title = newTitle;
-  renderTree();
+  await reloadProject();
 }
 
 async function deleteNode(node) {
   if (!confirm(`Envoyer « ${node.title} » à la corbeille ?`)) return;
   await invoke("delete_node", { path: state.root, id: node.id });
-  removeFromTree(state.data.tree, node.id);
-  await persistTree();
   if (state.currentDocId === node.id || isInSubtree(node, state.currentDocId)) {
     state.currentDocId = null;
     $("#editor").innerHTML = "";
   }
-  renderTree();
-}
-
-function removeFromTree(tree, id) {
-  const i = (tree || []).findIndex((n) => n.id === id);
-  if (i >= 0) { tree.splice(i, 1); return true; }
-  for (const n of tree || []) if (removeFromTree(n.children, id)) return true;
-  return false;
+  await reloadProject();
 }
 
 function isInSubtree(node, id) {
@@ -215,8 +291,23 @@ function updateStatus() {
   $("#save-indicator").textContent = state.dirty ? "● non sauvegardé" : "";
 }
 
+/// Remplace « --- » tapé en fin de mot par un tiret cadratin « — ».
+function applyTypographicShortcuts() {
+  const sel = window.getSelection();
+  if (!sel.rangeCount) return;
+  const node = sel.anchorNode;
+  if (!node || node.nodeType !== Node.TEXT_NODE) return;
+  const offset = sel.anchorOffset;
+  const text = node.nodeValue;
+  if (offset >= 3 && text.slice(offset - 3, offset) === "---") {
+    node.nodeValue = text.slice(0, offset - 3) + "—" + text.slice(offset);
+    sel.collapse(node, offset - 2);
+  }
+}
+
 let saveTimer = null;
 $("#editor").addEventListener("input", () => {
+  applyTypographicShortcuts();
   state.dirty = true;
   updateStatus();
   clearTimeout(saveTimer);
@@ -231,6 +322,29 @@ document.querySelectorAll("#toolbar button[data-cmd]").forEach((btn) => {
   });
 });
 
+/* ---------- Export ---------- */
+
+$("#btn-export-pdf").onclick = async () => {
+  await saveCurrent();
+  const html = await invoke("manuscript_html", { path: state.root });
+  $("#print-area").innerHTML = html;
+  window.print();
+};
+
+async function exportFile(format, extension) {
+  await saveCurrent();
+  const out = await save({
+    title: "Exporter le manuscrit",
+    defaultPath: `${state.data.name || "manuscrit"}.${extension}`,
+    filters: [{ name: extension.toUpperCase(), extensions: [extension] }],
+  });
+  if (!out) return;
+  await invoke("export_manuscript", { path: state.root, format, outPath: out });
+  alert(`Manuscrit exporté : ${out}`);
+}
+$("#btn-export-odt").onclick = () => exportFile("odt", "odt");
+$("#btn-export-docx").onclick = () => exportFile("docx", "docx");
+
 /* ---------- Navigation ---------- */
 
 $("#btn-new-project").onclick = newProject;
@@ -242,11 +356,10 @@ $("#btn-home").onclick = async () => {
   refreshRecents();
 };
 $("#btn-add-root").onclick = async () => {
-  const node = await invoke("add_node", { path: state.root, parentId: null, title: "Nouveau node" });
-  state.data.tree.push(node);
-  await persistTree();
-  renderTree();
-  selectNode(node);
+  const node = await addChildNode(null, "Nouveau node");
+  await reloadProject();
+  const fresh = findNode(state.data.tree, node.id);
+  if (fresh) selectNode(fresh);
 };
 
 refreshRecents();

@@ -34,6 +34,10 @@
             <button id="btn-add-root" class="btn small" title="Ajouter un node racine">＋</button>
           </div>
           <ul id="tree" class="tree"></ul>
+          <div id="trash-section">
+            <div class="trash-header">🗑 Corbeille</div>
+            <ul id="trash" class="tree trash"></ul>
+          </div>
         </aside>
         <main id="editor-pane">
           <div id="toolbar" class="toolbar">
@@ -44,6 +48,10 @@
             <button data-cmd="justifyLeft" class="btn small">⯇</button>
             <button data-cmd="justifyCenter" class="btn small">☰</button>
             <button data-cmd="justifyRight" class="btn small">⯈</button>
+            <span class="sep"></span>
+            <button id="btn-export-pdf" class="btn small" title="Exporter en PDF">PDF</button>
+            <button id="btn-export-odt" class="btn small" title="Exporter en ODT">ODT</button>
+            <button id="btn-export-docx" class="btn small" title="Exporter en DOCX">DOCX</button>
           </div>
           <div id="editor" class="editor" contenteditable="true"></div>
           <footer id="statusbar" class="statusbar">
@@ -53,6 +61,7 @@
         </main>
       </section>
     </div>
+    <div id="print-area"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

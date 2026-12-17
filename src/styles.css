@@ -143,3 +143,33 @@ body {
   font-size: 0.8rem;
   background: var(--panel);
 }
+
+/* --- Corbeille --- */
+#trash-section {
+  border-top: 1px solid var(--border);
+  padding: 0.4rem;
+  max-height: 30%;
+  overflow-y: auto;
+}
+.trash-header { font-size: 0.8rem; color: var(--muted); padding: 0.2rem 0.4rem; }
+.trash-row .node-title { color: var(--muted); font-style: italic; }
+.trash-row button { border: none; background: transparent; cursor: pointer; }
+
+/* --- Glisser-déposer --- */
+.node-row.drop-before { box-shadow: 0 -2px 0 var(--accent); }
+.node-row.drop-after { box-shadow: 0 2px 0 var(--accent); }
+
+/* --- Impression (export PDF) --- */
+#print-area { display: none; }
+@media print {
+  #app { display: none; }
+  #print-area {
+    display: block;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 12pt;
+    line-height: 1.6;
+    color: #000;
+  }
+  #print-area h1 { font-size: 20pt; }
+  #print-area h2 { font-size: 15pt; margin-top: 1.5em; }
+}
