@@ -28,6 +28,7 @@ fn open_project(path: String) -> Result<Value, String> {
     let root = Path::new(&path);
     let mut data = storage::load_project(root)
         .ok_or_else(|| format!("« {path} » n'est pas un cocon (project.json introuvable)"))?;
+    project::normalize(&mut data);
     project::ensure_root(&mut data);
     if let Some(name) = data.get("name").and_then(Value::as_str) {
         let _ = recents::add_recent(&path, name);

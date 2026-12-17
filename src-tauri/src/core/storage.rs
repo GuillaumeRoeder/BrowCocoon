@@ -122,6 +122,42 @@ mod tests {
     }
 
     #[test]
+    fn loads_worldcocoon_python_project() {
+        // Exemple de project.json exactement comme l'écrit la version Python (WorldCocoon)
+        let root = tmp_root();
+        let py_json = json!({
+            "format": 1,
+            "name": "Mon roman",
+            "language": "fr",
+            "save_mode": "auto",
+            "stickers": ["#ffeb3b"],
+            "editor_warmth": 12,
+            "tree": [
+                {"id": "root01", "type": "node", "title": "Livre", "root": true, "sticker": null, "children": [
+                    {"id": "chap01", "type": "node", "title": "Chapitre 1", "sticker": "#ffeb3b", "children": []}
+                ]}
+            ],
+            "trash": [],
+            "notes": {"chap01": ["Ancienne note"]},
+            "wiki": [{"id": "w1", "type": "wiki", "title": "Lore", "content": "<p>Monde</p>", "children": []}],
+            "wiki_trash": [],
+            "characters": [{"id": "c1", "firstname": "Alice", "lastname": "Durand", "age": "28", "description": "Héroïne", "sticker": null}],
+            "glossary": ["Aethelgard"]
+        });
+        fs::create_dir_all(documents_dir(&root)).unwrap();
+        fs::write(project_file(&root), serde_json::to_string_pretty(&py_json).unwrap()).unwrap();
+        fs::write(document_path(&root, "chap01"), "<p>Il était une fois…</p>").unwrap();
+
+        let data = load_project(&root).expect("le cocon Python doit s'ouvrir");
+        assert_eq!(data["name"], "Mon roman");
+        assert_eq!(data["tree"][0]["children"][0]["title"], "Chapitre 1");
+        assert_eq!(data["characters"][0]["firstname"], "Alice");
+        assert_eq!(data["glossary"][0], "Aethelgard");
+        assert_eq!(read_document(&root, "chap01"), "<p>Il était une fois…</p>");
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
     fn document_roundtrip() {
         let root = tmp_root();
         let mut data = create_project(&root, "Doc", "fr").unwrap();

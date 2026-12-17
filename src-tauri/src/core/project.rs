@@ -271,6 +271,30 @@ pub fn collect_documents(tree: &[Value], out: &mut Vec<(String, String)>) {
     }
 }
 
+/// Normalise un projet ouvert : notes façon Python (liste de textes) → chaîne, champs manquants par défaut.
+pub fn normalize(data: &mut Value) {
+    let obj = match data.as_object_mut() {
+        Some(o) => o,
+        None => return,
+    };
+    obj.entry("characters").or_insert(Value::Array(vec![]));
+    obj.entry("glossary").or_insert(Value::Array(vec![]));
+    obj.entry("wiki").or_insert(Value::Array(vec![]));
+    obj.entry("notes").or_insert(Value::Object(Default::default()));
+    if let Some(notes) = obj.get_mut("notes").and_then(Value::as_object_mut) {
+        for (_id, note) in notes.iter_mut() {
+            if let Some(arr) = note.as_array() {
+                let joined = arr
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                *note = json!(joined);
+            }
+        }
+    }
+}
+
 /// Remplace un champ de premier niveau du projet (characters, glossary, wiki, editor_warmth…).
 pub fn set_field(data: &mut Value, key: &str, value: Value) {
     data.as_object_mut()
