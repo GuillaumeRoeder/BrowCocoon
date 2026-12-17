@@ -37,6 +37,8 @@ npm install
 npx tauri dev      # lance Vite + l'app avec rechargement à chaud — depuis cmd.exe ou PowerShell, PAS Git Bash
 ```
 
+Ou en une commande sous Windows : `run.bat` (vérifie que Node/Rust sont trouvés, fait `npm ci`, lance `npx tauri dev`).
+
 ## Tester et builder
 
 ```bash
