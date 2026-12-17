@@ -54,10 +54,10 @@ jobs:
           mkdir -p dist-release
           if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
             cp src-tauri/target/release/bundle/msi/*.msi dist-release/BrowCocoon-windows-x64.msi
-            cp src-tauri/target/release/bundle/msi/*.msi.sig dist-release/BrowCocoon-windows-x64.msi.sig
+            cp src-tauri/target/release/bundle/msi/*.msi.sig dist-release/BrowCocoon-windows-x64.msi.sig 2>/dev/null || echo "pas de .sig (secret TAURI_SIGNING_PRIVATE_KEY absent ?)"
           else
             cp src-tauri/target/release/bundle/appimage/*.AppImage dist-release/BrowCocoon-linux-x86_64.AppImage
-            cp src-tauri/target/release/bundle/appimage/*.AppImage.sig dist-release/BrowCocoon-linux-x86_64.AppImage.sig
+            cp src-tauri/target/release/bundle/appimage/*.AppImage.sig dist-release/BrowCocoon-linux-x86_64.AppImage.sig 2>/dev/null || echo "pas de .sig (secret TAURI_SIGNING_PRIVATE_KEY absent ?)"
             cp src-tauri/target/release/bundle/deb/*.deb dist-release/BrowCocoon-linux-x86_64.deb
           fi
 
@@ -89,16 +89,14 @@ jobs:
           const tag = process.env.GITHUB_REF_NAME;
           const version = tag.replace(/^v/, '');
           const base = `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/${tag}`;
-          const platforms = {
-            'windows-x86_64': {
-              signature: fs.readFileSync('dist-release/BrowCocoon-windows-x64.msi.sig', 'utf8').trim(),
-              url: `${base}/BrowCocoon-windows-x64.msi`
-            },
-            'linux-x86_64': {
-              signature: fs.readFileSync('dist-release/BrowCocoon-linux-x86_64.AppImage.sig', 'utf8').trim(),
-              url: `${base}/BrowCocoon-linux-x86_64.AppImage`
+          const platforms = {};
+          const add = (key, sigFile, file) => {
+            if (fs.existsSync(`dist-release/${sigFile}`)) {
+              platforms[key] = { signature: fs.readFileSync(`dist-release/${sigFile}`, 'utf8').trim(), url: `${base}/${file}` };
             }
           };
+          add('windows-x86_64', 'BrowCocoon-windows-x64.msi.sig', 'BrowCocoon-windows-x64.msi');
+          add('linux-x86_64', 'BrowCocoon-linux-x86_64.AppImage.sig', 'BrowCocoon-linux-x86_64.AppImage');
           fs.writeFileSync('dist-release/latest.json', JSON.stringify({
             version, notes: 'Mise à jour automatique BrowCocoon.', pub_date: new Date().toISOString(), platforms
           }, null, 2));
