@@ -29,8 +29,9 @@ Le `.deb` s'installe en un double-clic sur Debian/Ubuntu (dépendances webkit d�
 
 ## Lancer en développement (depuis les sources)
 
-Prérequis : **Node.js 20+** et **Rust** (stable) installés et dans le `PATH`, plus sur Linux les dépendances
-système du webview : `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libayatana-appindicator3-dev librsvg2-dev` (Debian/Ubuntu).
+Prérequis : **Node.js 20+** et **Rust** (stable) installés et dans le `PATH`, plus :
+- **Linux** : dépendances système du webview — `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libayatana-appindicator3-dev librsvg2-dev` (Debian/Ubuntu) ;
+- **Windows** : **Build Tools for Visual Studio 2022** avec la charge « Développement Desktop en C++ » (fournit `link.exe`, requis pour compiler Rust) — https://visualstudio.microsoft.com/downloads/#build-tools-for-visual-studio-2022. Les simples utilisateurs du `.msi` n'en ont pas besoin.
 
 ```bash
 npm install
