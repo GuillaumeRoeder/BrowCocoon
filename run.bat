@@ -14,6 +14,8 @@ if errorlevel 1 goto erreur_rust
 
 echo [OK] Node :
 node --version
+for /f "delims=." %%v in ('node -p "process.versions.node.split('.')[0]"') do set "NODE_MAJOR=%%v"
+if %NODE_MAJOR% LSS 20 goto erreur_node_version
 echo [OK] Rust :
 cargo --version
 
@@ -26,12 +28,19 @@ npm ci --no-audit --no-fund
 :apres_npm
 
 rem --- Lancement - aucune dependance systeme requise sur Windows ---
+echo [INFO] Premiere compilation Rust : quelques minutes, patientez...
 if "%~1"=="build" goto build
 npx tauri dev
 goto fin
 :build
 npx tauri build
 goto fin
+
+:erreur_node_version
+echo [ERREUR] Node.js 20+ requis - version detectee : %NODE_MAJOR%
+echo Mettez a jour depuis https://nodejs.org/ puis relancez run.bat
+pause
+exit /b 1
 
 rem ============================================================
 :ensure_node
@@ -93,4 +102,5 @@ pause
 exit /b 1
 
 :fin
+pause
 endlocal
