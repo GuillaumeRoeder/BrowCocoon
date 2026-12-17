@@ -1,0 +1,37 @@
+# Roadmap du port Tauri — BrowCocoon
+
+Port de WorldCocoon (Python/PySide6) vers Tauri v2 (Rust + webview). Le format de stockage
+du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dans BrowCocoon.
+
+## Phase 0 — Socle ✅
+
+- [x] Scaffold Tauri v2 (Vite + JS vanilla, aucune framework) dans ce dépôt
+- [x] Cœur Rust `src-tauri/src/core/` : `storage` (project.json, documents/*.html), `project` (arbre de nodes, racine « Livre », corbeille), `recents`
+- [x] Commandes Tauri : créer/ouvrir un projet, arbre (ajouter/renommer/supprimer), lire/écrire un document, récents
+- [x] Page d'accueil (Nouveau / Ouvrir / Récents) + écran projet (arborescence + éditeur)
+- [x] Tests `cargo test` (9 tests) + build binaire vérifié
+
+## Phase 1 — Cœur v0 (en cours)
+
+- [x] Éditeur WYSIWYG `contenteditable` + barre de formatage (gras/italique/souligné/alignements)
+- [x] Sauvegarde dynamique (debounce) + indicateur « non sauvegardé » + compteur de mots
+- [ ] Glisser-déposer dans l'arbre, corbeille visible avec restauration
+- [ ] Raccourcis typographiques (`---` → —), Entrée = nouveau paragraphe
+- [ ] Export PDF (print-to-PDF webview), ODT/DOCX (générés en Rust)
+
+## Phase 2 — Confort v1
+
+- [ ] Personnages (fiches nom/âge/description), mini-wiki latéral, glossaire avec surlignage
+- [ ] Recherche/remplacement (Ctrl+F éditeur + projet entier)
+- [ ] Statistiques de lisibilité (port de `core/stats.py`), thèmes clair/sombre/sépia/océan
+- [ ] Mode sans distraction, slider de « chaleur », sons de machine à écrire
+
+## Phase 3 — Avancé v1.5–v2.2
+
+- [ ] Board façon Canva (canvas HTML), correcteur Hunspell (crate Rust `hunspell-rs`)
+- [ ] Chat IA Mistral, synchro cloud chiffrée AES-256-GCM, backups
+
+## En continu
+
+- Tests : `cargo test` pour le cœur + checklist manuel adaptée de `docs/TESTING.md` de WorldCocoon
+- CI GitHub Actions : tests + build des binaires Windows/Linux à chaque PR
