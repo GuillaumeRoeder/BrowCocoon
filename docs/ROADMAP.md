@@ -27,17 +27,15 @@ du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dan
 - [x] Illustration d'accueil `home_decor.png` (reprise de WorldCocoon), ancrée en bas à gauche
 - [x] Updater signé fonctionnel : `createUpdaterArtifacts`, secrets CI, `latest.json` avec signatures Windows/Linux
 
-## Phase 2 — Confort v1 (résumé)
+## Phase 2 — Confort v1 ✅
 
-Port des fonctionnalités « confort d'écriture » de WorldCocoon v1 :
-
-- **Personnages** : panneau sous l'arbre (liste nom + âge), fiches éditables (prénom/nom/âge/description/pastille), persisté dans `project.json`
-- **Mini-wiki latéral** : wikinodes en arborescence, corbeille dédiée, édition rich text
-- **Glossaire** : termes surlignés en bleu dans l'éditeur, tooltip au survol, autocomplétion façon VS Code
-- **Recherche/remplacement** : barre Ctrl+F dans l'éditeur (toutes occurrences surlignées, remplacer/tout remplacer) + recherche dans tout le projet (Ctrl+Maj+F)
-- **Statistiques** : mots/caractères/phrases, lisibilité (Flesch adapté FR), richesse lexicale, historique horodaté dans `stats.json`
-- **Thèmes** : clair, sombre, sépia, océan (persistés)
-- **Confort** : mode sans distraction (F11), slider de « chaleur » de page, sons de machine à écrire, compteur de mots projet
+- [x] **Feuille papier** dans l'éditeur : zone d'écriture blanche sur fond gris, ombre portée
+- [x] **Personnages** : panneau sous l'arbre, fiches (prénom/nom/âge/description), persisté dans `project.json`
+- [x] **Mini-wiki** : panneau droit, liste de notes + édition, persisté dans `project.json`
+- [x] **Glossaire** : termes surlignés en bleu dans l'éditeur + tooltip au survol, persisté dans `project.json`
+- [x] **Recherche/remplacement** : barre Ctrl+F (occurrences surlignées, x/y, remplacer/tout remplacer) + panneau Ctrl+Maj+F dans tout le projet (résultats cliquables) — backend Rust `search.rs` testé
+- [x] **Statistiques** : mots/caractères/phrases, Flesch FR, richesse lexicale, dialogues + historique `stats.json` — backend Rust `stats.rs` testé
+- [x] **Thèmes** clair/sombre/sépia/océan persistés, **mode sans distraction** (F11), **slider de chaleur**, **sons de machine à écrire** (WebAudio)
 
 ## Phase 3 — UI moderne
 

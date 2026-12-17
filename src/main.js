@@ -10,14 +10,24 @@ const state = {
   data: null,
   currentDocId: null,
   dirty: false,
+  find: { hits: [], index: -1, caseSensitive: false },
+  wikiCurrentId: null,
+  charEditingId: null,
 };
 
 const $ = (sel) => document.querySelector(sel);
 
-// Entrée = nouveau paragraphe <p> (et non <div>/<br>)
 document.execCommand("defaultParagraphSeparator", false, "p");
 
-/* ---------- Écran d'accueil ---------- */
+/* ---------- Thème ---------- */
+
+async function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  $("#theme-select").value = theme;
+  await invoke("set_theme", { theme });
+}
+
+/* ---------- Accueil ---------- */
 
 async function refreshRecents() {
   const recents = await invoke("list_recents");
@@ -45,11 +55,7 @@ async function newProject() {
     const parentDir = await open({ directory: true, title: "Choisir le dossier racine du cocon" });
     if (!parentDir) return;
     const name = $("#new-project-name").value.trim() || "Nouveau cocon";
-    const result = await invoke("create_project", {
-      parentDir,
-      name,
-      language: "fr",
-    });
+    const result = await invoke("create_project", { parentDir, name, language: "fr" });
     await openProject(result.root);
   } catch (e) {
     alert("Erreur lors de la création du projet : " + e);
@@ -77,8 +83,12 @@ async function openProject(root) {
     $("#project-name").textContent = state.data.name;
     $("#home-screen").classList.add("hidden");
     $("#project-screen").classList.remove("hidden");
+    applyWarmthFromData();
     renderTree();
     renderTrash();
+    renderCharacters();
+    renderGlossary();
+    renderWiki();
     const first = firstLeaf(state.data.tree);
     if (first) selectNode(first);
     else $("#editor").innerHTML = "";
@@ -91,6 +101,9 @@ async function reloadProject() {
   state.data = await invoke("get_project", { path: state.root });
   renderTree();
   renderTrash();
+  renderCharacters();
+  renderGlossary();
+  renderWiki();
 }
 
 function firstLeaf(tree) {
@@ -114,7 +127,6 @@ function findNode(tree, id) {
   return null;
 }
 
-/// Retourne { parent, index } du node d'id donné (parent = null si à la racine de l'arbre).
 function findParent(tree, id, parent = null) {
   for (let i = 0; i < (tree || []).length; i++) {
     if (tree[i].id === id) return { parent, index: i };
@@ -158,7 +170,7 @@ function renderNode(node) {
     row.appendChild(actions);
   }
   row.onclick = () => selectNode(node);
-  setupDragDrop(row, node, li);
+  setupDragDrop(row, node);
   li.appendChild(row);
   if (node.children && node.children.length) {
     const sub = document.createElement("ul");
@@ -168,9 +180,7 @@ function renderNode(node) {
   return li;
 }
 
-/* ---------- Glisser-déposer ---------- */
-
-function setupDragDrop(row, node, li) {
+function setupDragDrop(row, node) {
   row.addEventListener("dragstart", (e) => {
     e.dataTransfer.setData("text/plain", node.id);
     e.dataTransfer.effectAllowed = "move";
@@ -182,9 +192,7 @@ function setupDragDrop(row, node, li) {
     row.classList.toggle("drop-before", before);
     row.classList.toggle("drop-after", !before);
   });
-  row.addEventListener("dragleave", () => {
-    row.classList.remove("drop-before", "drop-after");
-  });
+  row.addEventListener("dragleave", () => row.classList.remove("drop-before", "drop-after"));
   row.addEventListener("drop", async (e) => {
     e.preventDefault();
     row.classList.remove("drop-before", "drop-after");
@@ -196,7 +204,6 @@ function setupDragDrop(row, node, li) {
     if (!loc) return;
     const parentId = loc.parent ? loc.parent.id : null;
     let index = before ? loc.index : loc.index + 1;
-    // si on déplace vers le haut dans la même liste, l'index final est décalé
     const draggedLoc = findParent(state.data.tree, draggedId);
     if (draggedLoc && draggedLoc.parent === loc.parent && draggedLoc.index < index) index -= 1;
     await invoke("move_node", { path: state.root, id: draggedId, newParentId: parentId, index });
@@ -204,7 +211,6 @@ function setupDragDrop(row, node, li) {
   });
 }
 
-// Déposer dans la zone vide de l'arbre = déplacer à la racine
 $("#tree").addEventListener("dragover", (e) => e.preventDefault());
 $("#tree").addEventListener("drop", async (e) => {
   if (e.target.id !== "tree") return;
@@ -239,7 +245,7 @@ function renderTrash() {
   }
 }
 
-/* ---------- Opérations sur les nodes ---------- */
+/* ---------- Nodes ---------- */
 
 async function addChildNode(parentId, title) {
   return await invoke("add_node", { path: state.root, parentId, title });
@@ -278,23 +284,23 @@ function isInSubtree(node, id) {
 /* ---------- Éditeur ---------- */
 
 async function selectNode(node) {
-  if (node.type !== "node") return;
+  if (typeof node === "string") node = findNode(state.data.tree, node);
+  if (!node || node.type !== "node") return;
   await saveCurrent();
+  clearFindHits();
   state.currentDocId = node.id;
   const html = await invoke("read_document", { path: state.root, docId: node.id });
   $("#editor").innerHTML = html;
   state.dirty = false;
+  highlightGlossary();
   updateStatus();
   renderTree();
 }
 
 async function saveCurrent() {
   if (!state.currentDocId || !state.dirty) return;
-  await invoke("write_document", {
-    path: state.root,
-    docId: state.currentDocId,
-    html: $("#editor").innerHTML,
-  });
+  await invoke("write_document", { path: state.root, docId: state.currentDocId, html: $("#editor").innerHTML });
+  await invoke("record_stats_snapshot", { path: state.root });
   state.dirty = false;
   updateStatus();
 }
@@ -306,7 +312,6 @@ function updateStatus() {
   $("#save-indicator").textContent = state.dirty ? "● non sauvegardé" : "";
 }
 
-/// Remplace « --- » tapé en fin de mot par un tiret cadratin « — ».
 function applyTypographicShortcuts() {
   const sel = window.getSelection();
   if (!sel.rangeCount) return;
@@ -320,13 +325,37 @@ function applyTypographicShortcuts() {
   }
 }
 
+/* Sons de machine à écrire (WebAudio) */
+let audioCtx = null;
+function typewriterClick(kind) {
+  if (!$("#chk-sound").checked) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "square";
+    osc.frequency.value = kind === "enter" ? 180 : kind === "space" ? 320 : 520;
+    gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.06);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.07);
+  } catch (e) { /* audio indisponible */ }
+}
+
 let saveTimer = null;
 $("#editor").addEventListener("input", () => {
   applyTypographicShortcuts();
+  highlightGlossary();
   state.dirty = true;
   updateStatus();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveCurrent, 800);
+});
+$("#editor").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") typewriterClick("enter");
+  else if (e.key === " ") typewriterClick("space");
+  else typewriterClick("key");
 });
 
 document.querySelectorAll("#toolbar button[data-cmd]").forEach((btn) => {
@@ -336,6 +365,414 @@ document.querySelectorAll("#toolbar button[data-cmd]").forEach((btn) => {
     $("#editor").focus();
   });
 });
+
+/* ---------- Surlignage du glossaire ---------- */
+
+function highlightGlossary() {
+  const terms = (state.data.glossary || []).filter((t) => t && t.length >= 2);
+  if (!terms.length) return;
+  const editor = $("#editor");
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      if (node.parentElement.closest(".glossary-term")) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    const text = node.nodeValue;
+    const lower = text.toLowerCase();
+    let frag = null;
+    let last = 0;
+    const matches = [];
+    for (const term of terms) {
+      const t = term.toLowerCase();
+      let i = 0;
+      while ((i = lower.indexOf(t, i)) !== -1) {
+        const before = i === 0 ? " " : text[i - 1];
+        const after = text[i + t.length] || " ";
+        if (!/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after)) {
+          matches.push([i, i + t.length, term]);
+        }
+        i += t.length;
+      }
+    }
+    matches.sort((a, b) => a[0] - b[0]);
+    for (const [s, e, term] of matches) {
+      if (s < last) continue;
+      frag = frag || document.createDocumentFragment();
+      frag.appendChild(document.createTextNode(text.slice(last, s)));
+      const span = document.createElement("span");
+      span.className = "glossary-term";
+      span.title = `« ${term} » — terme du glossaire`;
+      span.textContent = text.slice(s, e);
+      frag.appendChild(span);
+      last = e;
+    }
+    if (frag) {
+      frag.appendChild(document.createTextNode(text.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    }
+  }
+}
+
+/* ---------- Recherche dans l'éditeur (Ctrl+F) ---------- */
+
+function clearFindHits() {
+  const editor = $("#editor");
+  editor.querySelectorAll(".search-hit").forEach((el) => {
+    el.replaceWith(document.createTextNode(el.textContent));
+  });
+  editor.normalize();
+  state.find = { hits: [], index: -1, caseSensitive: false };
+  $("#find-count").textContent = "";
+}
+
+function collectFindHits() {
+  clearFindHitsKeepQuery();
+  const query = $("#find-input").value;
+  if (!query) return;
+  const cs = state.find.caseSensitive;
+  const editor = $("#editor");
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      if (node.parentElement.closest(".search-hit")) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  const hits = [];
+  for (const node of nodes) {
+    const text = node.nodeValue;
+    const hay = cs ? text : text.toLowerCase();
+    const needle = cs ? query : query.toLowerCase();
+    let i = 0;
+    while ((i = hay.indexOf(needle, i)) !== -1) {
+      const range = document.createRange();
+      range.setStart(node, i);
+      range.setEnd(node, i + needle.length);
+      const span = document.createElement("span");
+      span.className = "search-hit";
+      try { range.surroundContents(span); hits.push(span); } catch (e) { /* chevauchement */ }
+      i += needle.length;
+    }
+  }
+  state.find.hits = hits;
+  state.find.index = hits.length ? 0 : -1;
+  updateFindUI();
+}
+
+function clearFindHitsKeepQuery() {
+  const editor = $("#editor");
+  editor.querySelectorAll(".search-hit").forEach((el) => el.replaceWith(document.createTextNode(el.textContent)));
+  editor.normalize();
+  state.find.hits = [];
+  state.find.index = -1;
+}
+
+function updateFindUI() {
+  const { hits, index } = state.find;
+  hits.forEach((h, i) => h.classList.toggle("current", i === index));
+  $("#find-count").textContent = hits.length ? `${index + 1}/${hits.length}` : "0/0";
+  if (index >= 0 && hits[index]) hits[index].scrollIntoView({ block: "center" });
+}
+
+function findStep(dir) {
+  const { hits } = state.find;
+  if (!hits.length) return;
+  state.find.index = (state.find.index + dir + hits.length) % hits.length;
+  updateFindUI();
+}
+
+function findReplaceOne() {
+  const { hits, index } = state.find;
+  if (index < 0 || !hits[index]) return;
+  const span = hits[index];
+  span.replaceWith(document.createTextNode($("#find-replace").value));
+  $("#editor").dispatchEvent(new Event("input"));
+  collectFindHits();
+}
+
+function findReplaceAll() {
+  const q = $("#find-input").value;
+  if (!q) return;
+  const r = $("#find-replace").value;
+  const cs = state.find.caseSensitive;
+  let html = $("#editor").innerHTML;
+  // remplace hors balises via une passe texte simple sur le HTML (les hits sont dans le texte)
+  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), cs ? "g" : "gi");
+  html = html.replace(/(<[^>]*>)|([^<]+)/g, (m, tag, text) => tag || text.replace(re, r));
+  $("#editor").innerHTML = html;
+  $("#editor").dispatchEvent(new Event("input"));
+  collectFindHits();
+}
+
+$("#find-input").addEventListener("input", collectFindHits);
+$("#find-next").onclick = () => findStep(1);
+$("#find-prev").onclick = () => findStep(-1);
+$("#find-case").onclick = () => { state.find.caseSensitive = !state.find.caseSensitive; collectFindHits(); };
+$("#find-replace-one").onclick = findReplaceOne;
+$("#find-replace-all").onclick = findReplaceAll;
+$("#find-close").onclick = () => { $("#find-bar").classList.add("hidden"); clearFindHits(); };
+
+function openFindBar() {
+  $("#find-bar").classList.remove("hidden");
+  const sel = window.getSelection().toString().trim();
+  if (sel && sel.length < 60) $("#find-input").value = sel;
+  $("#find-input").focus();
+  $("#find-input").select();
+  collectFindHits();
+}
+
+/* ---------- Recherche dans le projet (Ctrl+Maj+F) ---------- */
+
+async function runProjectSearch() {
+  const q = $("#search-query").value;
+  const results = q ? await invoke("search_project", { path: state.root, query: q, caseSensitive: false }) : [];
+  const ul = $("#search-results");
+  ul.innerHTML = "";
+  for (const hit of results) {
+    const li = document.createElement("li");
+    li.innerHTML = `<b>${escapeHtml(hit.node_title)}</b> (${hit.count})<br><span class="excerpt">${escapeHtml(hit.excerpt)}</span>`;
+    li.onclick = () => selectNode(hit.node_id);
+    ul.appendChild(li);
+  }
+  if (q && !results.length) ul.innerHTML = '<li class="empty">Aucun résultat</li>';
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+$("#search-query").addEventListener("input", runProjectSearch);
+$("#btn-replace-all").onclick = async () => {
+  const q = $("#search-query").value;
+  const r = $("#search-replace").value;
+  if (!q) return;
+  if (!confirm(`Remplacer toutes les occurrences de « ${q} » par « ${r} » dans tout le projet ?`)) return;
+  const n = await invoke("replace_in_project", { path: state.root, query: q, replacement: r, caseSensitive: false });
+  alert(`${n} remplacement(s) effectué(s).`);
+  await reloadProject();
+  if (state.currentDocId) await selectNode(state.currentDocId);
+  runProjectSearch();
+};
+$("#btn-search-project").onclick = () => {
+  $("#search-panel").classList.toggle("hidden");
+  if (!$("#search-panel").classList.contains("hidden")) { $("#search-query").focus(); runProjectSearch(); }
+};
+
+/* ---------- Personnages ---------- */
+
+function renderCharacters() {
+  const ul = $("#characters-list");
+  ul.innerHTML = "";
+  for (const c of state.data.characters || []) {
+    const li = document.createElement("li");
+    const label = document.createElement("span");
+    label.innerHTML = `<b>${escapeHtml(c.firstname || "")} ${escapeHtml(c.lastname || "")}</b> <span class="sub">${escapeHtml(c.age || "")}</span>`;
+    label.onclick = () => editCharacter(c);
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.title = "Supprimer";
+    del.onclick = async (e) => {
+      e.stopPropagation();
+      if (!confirm(`Supprimer la fiche de ${c.firstname || ""} ${c.lastname || ""} ?`)) return;
+      const chars = (state.data.characters || []).filter((x) => x.id !== c.id);
+      await invoke("set_project_field", { path: state.root, key: "characters", value: chars });
+      state.data.characters = chars;
+      renderCharacters();
+    };
+    li.append(label, del);
+    ul.appendChild(li);
+  }
+}
+
+$("#btn-add-character").onclick = () => {
+  state.charEditingId = null;
+  $("#char-dialog-title").textContent = "Nouveau personnage";
+  $("#char-firstname").value = "";
+  $("#char-lastname").value = "";
+  $("#char-age").value = "";
+  $("#char-desc").value = "";
+  $("#char-dialog").classList.remove("hidden");
+};
+
+function editCharacter(c) {
+  state.charEditingId = c.id;
+  $("#char-dialog-title").textContent = "Modifier le personnage";
+  $("#char-firstname").value = c.firstname || "";
+  $("#char-lastname").value = c.lastname || "";
+  $("#char-age").value = c.age || "";
+  $("#char-desc").value = c.description || "";
+  $("#char-dialog").classList.remove("hidden");
+}
+
+$("#char-save").onclick = async () => {
+  const chars = state.data.characters || [];
+  const entry = {
+    id: state.charEditingId || Math.random().toString(16).slice(2, 14),
+    firstname: $("#char-firstname").value.trim(),
+    lastname: $("#char-lastname").value.trim(),
+    age: $("#char-age").value.trim(),
+    description: $("#char-desc").value.trim(),
+  };
+  const i = chars.findIndex((c) => c.id === entry.id);
+  if (i >= 0) chars[i] = entry;
+  else chars.push(entry);
+  await invoke("set_project_field", { path: state.root, key: "characters", value: chars });
+  state.data.characters = chars;
+  $("#char-dialog").classList.add("hidden");
+  renderCharacters();
+};
+
+/* ---------- Glossaire ---------- */
+
+function renderGlossary() {
+  const ul = $("#glossary-list");
+  ul.innerHTML = "";
+  for (const term of state.data.glossary || []) {
+    const li = document.createElement("li");
+    const label = document.createElement("span");
+    label.textContent = term;
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.onclick = async () => {
+      const terms = (state.data.glossary || []).filter((t) => t !== term);
+      await invoke("set_project_field", { path: state.root, key: "glossary", value: terms });
+      state.data.glossary = terms;
+      renderGlossary();
+      clearFindHits();
+      highlightGlossary();
+    };
+    li.append(label, del);
+    ul.appendChild(li);
+  }
+}
+
+$("#btn-add-term").onclick = async () => {
+  const term = prompt("Nouveau terme du glossaire :");
+  if (!term || !term.trim()) return;
+  const terms = [...(state.data.glossary || []), term.trim()];
+  await invoke("set_project_field", { path: state.root, key: "glossary", value: terms });
+  state.data.glossary = terms;
+  renderGlossary();
+  highlightGlossary();
+};
+
+/* ---------- Wiki ---------- */
+
+function renderWiki() {
+  const ul = $("#wiki-list");
+  ul.innerHTML = "";
+  for (const w of state.data.wiki || []) {
+    const li = document.createElement("li");
+    const label = document.createElement("span");
+    label.textContent = w.title || "(sans titre)";
+    label.onclick = () => {
+      state.wikiCurrentId = w.id;
+      $("#wiki-editor").value = w.content || "";
+    };
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.onclick = async () => {
+      const wiki = (state.data.wiki || []).filter((x) => x.id !== w.id);
+      await invoke("set_project_field", { path: state.root, key: "wiki", value: wiki });
+      state.data.wiki = wiki;
+      if (state.wikiCurrentId === w.id) { state.wikiCurrentId = null; $("#wiki-editor").value = ""; }
+      renderWiki();
+    };
+    li.append(label, del);
+    ul.appendChild(li);
+  }
+}
+
+$("#btn-add-wiki").onclick = async () => {
+  const title = prompt("Titre de la note wiki :", "Nouvelle note");
+  if (title === null) return;
+  const wiki = state.data.wiki || [];
+  const note = { id: Math.random().toString(16).slice(2, 14), title, content: "" };
+  wiki.push(note);
+  await invoke("set_project_field", { path: state.root, key: "wiki", value: wiki });
+  state.data.wiki = wiki;
+  state.wikiCurrentId = note.id;
+  $("#wiki-editor").value = "";
+  renderWiki();
+};
+
+$("#btn-save-wiki").onclick = async () => {
+  if (!state.wikiCurrentId) return;
+  const wiki = state.data.wiki || [];
+  const note = wiki.find((w) => w.id === state.wikiCurrentId);
+  if (note) note.content = $("#wiki-editor").value;
+  await invoke("set_project_field", { path: state.root, key: "wiki", value: wiki });
+};
+
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.onclick = () => {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    $("#wiki-pane").classList.toggle("hidden", tab.dataset.tab !== "wiki");
+    $("#glossary-pane").classList.toggle("hidden", tab.dataset.tab !== "glossary");
+  };
+});
+
+/* ---------- Statistiques ---------- */
+
+$("#btn-stats").onclick = async () => {
+  const doc = await invoke("get_stats", { path: state.root, docId: state.currentDocId });
+  const project = await invoke("get_stats", { path: state.root, docId: null });
+  $("#stats-content").innerHTML = `
+    <h3>Document courant</h3>
+    ${statsHtml(doc)}
+    <h3>Projet entier</h3>
+    ${statsHtml(project)}
+  `;
+  $("#stats-dialog").classList.remove("hidden");
+};
+
+function statsHtml(s) {
+  return `Mots : <b>${s.words}</b> · Caractères : <b>${s.chars}</b> · Phrases : <b>${s.sentences}</b><br>
+    Long. moy. phrase : ${s.avg_sentence_len.toFixed(1)} mot(s) · Richesse lexicale : ${(s.lexical_richness * 100).toFixed(0)} %<br>
+    Lisibilité (Flesch FR) : <b>${s.flesch_fr.toFixed(0)}</b>/100 · Dialogues : ${(s.dialogue_ratio * 100).toFixed(0)} %`;
+}
+
+/* ---------- Chaleur de page ---------- */
+
+const WARMTH_COLORS = { orange: [255, 214, 150], green: [170, 225, 170] };
+
+function applyWarmthFromData() {
+  const w = state.data.editor_warmth || 0;
+  const c = state.data.editor_warmth_color || "orange";
+  $("#warmth").value = w;
+  $("#warmth-color").value = c;
+  applyWarmth(w, c);
+}
+
+function applyWarmth(w, color) {
+  const [r, g, b] = WARMTH_COLORS[color] || WARMTH_COLORS.orange;
+  const ratio = Math.min(w, 40) / 100;
+  const paper = document.querySelector(".paper");
+  if (!paper) return;
+  if (ratio <= 0) {
+    paper.style.backgroundColor = "";
+    return;
+  }
+  paper.style.backgroundColor = `rgb(${Math.round(255 - (255 - r) * ratio)}, ${Math.round(255 - (255 - g) * ratio)}, ${Math.round(255 - (255 - b) * ratio)})`;
+}
+
+async function persistWarmth() {
+  const w = Number($("#warmth").value);
+  const c = $("#warmth-color").value;
+  applyWarmth(w, c);
+  await invoke("set_project_field", { path: state.root, key: "editor_warmth", value: w });
+  await invoke("set_project_field", { path: state.root, key: "editor_warmth_color", value: c });
+}
+$("#warmth").addEventListener("input", persistWarmth);
+$("#warmth-color").addEventListener("change", persistWarmth);
 
 /* ---------- Export ---------- */
 
@@ -360,19 +797,50 @@ async function exportFile(format, extension) {
 $("#btn-export-odt").onclick = () => exportFile("odt", "odt");
 $("#btn-export-docx").onclick = () => exportFile("docx", "docx");
 
-/* ---------- Navigation ---------- */
+/* ---------- Raccourcis clavier & navigation ---------- */
+
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.shiftKey) {
+    e.preventDefault();
+    if (!state.root) return;
+    openFindBar();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") {
+    e.preventDefault();
+    if (!state.root) return;
+    $("#search-panel").classList.remove("hidden");
+    $("#search-query").focus();
+  }
+  if (e.key === "Escape") {
+    $("#find-bar").classList.add("hidden");
+    clearFindHits();
+    if (document.body.classList.contains("focus-mode")) document.body.classList.remove("focus-mode");
+  }
+  if (e.key === "F11") {
+    e.preventDefault();
+    if (state.root) document.body.classList.toggle("focus-mode");
+  }
+});
+
+$("#find-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); e.shiftKey ? findStep(-1) : findStep(1); }
+});
 
 $("#btn-new-project").onclick = newProject;
 $("#btn-open-project").onclick = openProjectDialog;
-function isNewer(a, b) {
-  const pa = a.replace(/^v/, "").split(".").map(Number);
-  const pb = b.replace(/^v/, "").split(".").map(Number);
-  for (let i = 0; i < 3; i++) {
-    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
-  }
-  return false;
-}
-
+$("#btn-home").onclick = async () => {
+  await saveCurrent();
+  document.body.classList.remove("focus-mode");
+  $("#project-screen").classList.add("hidden");
+  $("#home-screen").classList.remove("hidden");
+  refreshRecents();
+};
+$("#btn-add-root").onclick = async () => {
+  const node = await addChildNode(null, "Nouveau node");
+  await reloadProject();
+  const fresh = findNode(state.data.tree, node.id);
+  if (fresh) selectNode(fresh);
+};
 $("#btn-check-updates").onclick = async () => {
   try {
     const current = await getVersion();
@@ -389,18 +857,18 @@ $("#btn-check-updates").onclick = async () => {
     alert("Vérification des mises à jour impossible : " + e);
   }
 };
-$("#btn-home").onclick = async () => {
-  await saveCurrent();
-  $("#project-screen").classList.add("hidden");
-  $("#home-screen").classList.remove("hidden");
-  refreshRecents();
-};
-$("#btn-add-root").onclick = async () => {
-  const node = await addChildNode(null, "Nouveau node");
-  await reloadProject();
-  const fresh = findNode(state.data.tree, node.id);
-  if (fresh) selectNode(fresh);
-};
 
+function isNewer(a, b) {
+  const pa = a.replace(/^v/, "").split(".").map(Number);
+  const pb = b.replace(/^v/, "").split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  }
+  return false;
+}
+
+/* ---------- Init ---------- */
+
+invoke("get_theme").then(applyTheme);
 getVersion().then((v) => { $("#app-version").textContent = "v" + v; });
 refreshRecents();

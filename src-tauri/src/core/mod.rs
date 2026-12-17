@@ -4,4 +4,6 @@
 pub mod exporters;
 pub mod project;
 pub mod recents;
+pub mod search;
+pub mod stats;
 pub mod storage;

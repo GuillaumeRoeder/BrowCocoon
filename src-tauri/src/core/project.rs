@@ -271,6 +271,13 @@ pub fn collect_documents(tree: &[Value], out: &mut Vec<(String, String)>) {
     }
 }
 
+/// Remplace un champ de premier niveau du projet (characters, glossary, wiki, editor_warmth…).
+pub fn set_field(data: &mut Value, key: &str, value: Value) {
+    data.as_object_mut()
+        .expect("project.json doit être un objet")
+        .insert(key.to_string(), value);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

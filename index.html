@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="clair">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -31,16 +31,37 @@
           <div class="sidebar-header">
             <button id="btn-home" class="btn small" title="Accueil">🏰</button>
             <span id="project-name" class="project-name"></span>
+            <select id="theme-select" title="Thème">
+              <option value="clair">Clair</option>
+              <option value="sombre">Sombre</option>
+              <option value="sepia">Sépia</option>
+              <option value="ocean">Océan</option>
+            </select>
+            <button id="btn-stats" class="btn small" title="Statistiques…">📊</button>
           </div>
           <div class="tree-actions">
             <button id="btn-add-root" class="btn small" title="Ajouter un node racine">＋</button>
+            <button id="btn-search-project" class="btn small" title="Rechercher dans le projet (Ctrl+Maj+F)">🔍</button>
+          </div>
+          <div id="search-panel" class="hidden">
+            <input id="search-query" type="text" placeholder="Rechercher…" />
+            <input id="search-replace" type="text" placeholder="Remplacer par…" />
+            <div class="search-panel-actions">
+              <button id="btn-replace-all" class="btn small">Tout remplacer</button>
+            </div>
+            <ul id="search-results"></ul>
           </div>
           <ul id="tree" class="tree"></ul>
+          <div id="characters-section">
+            <div class="panel-header">Personnages <button id="btn-add-character" class="btn small">＋</button></div>
+            <ul id="characters-list" class="panel-list"></ul>
+          </div>
           <div id="trash-section">
             <div class="trash-header">🗑 Corbeille</div>
             <ul id="trash" class="tree trash"></ul>
           </div>
         </aside>
+
         <main id="editor-pane">
           <div id="toolbar" class="toolbar">
             <button data-cmd="bold" class="btn small"><b>G</b></button>
@@ -54,15 +75,77 @@
             <button id="btn-export-pdf" class="btn small" title="Exporter en PDF">PDF</button>
             <button id="btn-export-odt" class="btn small" title="Exporter en ODT">ODT</button>
             <button id="btn-export-docx" class="btn small" title="Exporter en DOCX">DOCX</button>
+            <span class="sep"></span>
+            <label class="tool-label"><input type="checkbox" id="chk-sound" /> 🔊 sons</label>
+            <label class="tool-label">Chaleur <input type="range" id="warmth" min="0" max="40" value="0" /></label>
+            <select id="warmth-color">
+              <option value="orange">orange</option>
+              <option value="green">vert</option>
+            </select>
           </div>
-          <div id="editor" class="editor" contenteditable="true"></div>
+          <div class="paper-scroll">
+            <div class="paper">
+              <div id="editor" class="editor" contenteditable="true"></div>
+            </div>
+          </div>
+          <div id="find-bar" class="hidden">
+            <input id="find-input" type="text" placeholder="Rechercher (Ctrl+F)" />
+            <button id="find-prev" class="btn small">▲</button>
+            <button id="find-next" class="btn small">▼</button>
+            <span id="find-count"></span>
+            <button id="find-case" class="btn small" title="Respecter la casse">Aa</button>
+            <input id="find-replace" type="text" placeholder="Remplacer par…" />
+            <button id="find-replace-one" class="btn small">Remplacer</button>
+            <button id="find-replace-all" class="btn small">Tout</button>
+            <button id="find-close" class="btn small">✕</button>
+          </div>
           <footer id="statusbar" class="statusbar">
             <span id="word-count">0 mot</span>
             <span id="save-indicator"></span>
           </footer>
         </main>
+
+        <aside id="right-panel">
+          <div class="tabs">
+            <button class="tab active" data-tab="wiki">Wiki</button>
+            <button class="tab" data-tab="glossary">Glossaire</button>
+          </div>
+          <div id="wiki-pane">
+            <button id="btn-add-wiki" class="btn small">＋ Nouvelle note</button>
+            <ul id="wiki-list" class="panel-list"></ul>
+            <textarea id="wiki-editor" placeholder="Contenu de la note…"></textarea>
+            <button id="btn-save-wiki" class="btn small">Enregistrer la note</button>
+          </div>
+          <div id="glossary-pane" class="hidden">
+            <button id="btn-add-term" class="btn small">＋ Ajouter un terme</button>
+            <ul id="glossary-list" class="panel-list"></ul>
+          </div>
+        </aside>
       </section>
     </div>
+
+    <!-- Dialogues modaux -->
+    <div id="stats-dialog" class="modal hidden">
+      <div class="modal-card">
+        <h2>Statistiques</h2>
+        <div id="stats-content"></div>
+        <button class="btn" onclick="document.getElementById('stats-dialog').classList.add('hidden')">Fermer</button>
+      </div>
+    </div>
+    <div id="char-dialog" class="modal hidden">
+      <div class="modal-card">
+        <h2 id="char-dialog-title">Personnage</h2>
+        <input id="char-firstname" type="text" placeholder="Prénom" />
+        <input id="char-lastname" type="text" placeholder="Nom" />
+        <input id="char-age" type="text" placeholder="Âge" />
+        <textarea id="char-desc" placeholder="Description"></textarea>
+        <div class="modal-actions">
+          <button id="char-save" class="btn primary">Enregistrer</button>
+          <button class="btn" onclick="document.getElementById('char-dialog').classList.add('hidden')">Annuler</button>
+        </div>
+      </div>
+    </div>
+
     <div id="print-area"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
