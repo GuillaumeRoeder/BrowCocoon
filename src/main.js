@@ -1,6 +1,8 @@
 import "./styles.css";
 import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { check } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
 
 const state = {
   root: null,
@@ -361,6 +363,21 @@ $("#btn-export-docx").onclick = () => exportFile("docx", "docx");
 
 $("#btn-new-project").onclick = newProject;
 $("#btn-open-project").onclick = openProjectDialog;
+$("#btn-check-updates").onclick = async () => {
+  try {
+    const update = await check();
+    if (update) {
+      if (confirm(`Mise à jour ${update.version} disponible. Télécharger et installer maintenant ?`)) {
+        await update.downloadAndInstall();
+        await relaunch();
+      }
+    } else {
+      alert("BrowCocoon est à jour.");
+    }
+  } catch (e) {
+    alert("Vérification des mises à jour impossible : " + e);
+  }
+};
 $("#btn-home").onclick = async () => {
   await saveCurrent();
   $("#project-screen").classList.add("hidden");
