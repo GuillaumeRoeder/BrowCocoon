@@ -37,14 +37,12 @@ du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dan
 - [x] **Statistiques** : mots/caractères/phrases, Flesch FR, richesse lexicale, dialogues + historique `stats.json` — backend Rust `stats.rs` testé
 - [x] **Thèmes** clair/sombre/sépia/océan persistés, **mode sans distraction** (F11), **slider de chaleur**, **sons de machine à écrire** (WebAudio)
 
-## Phase 3 — UI moderne
+## Phase 3 — UI moderne ✅
 
-Améliorer l'interface par-dessus le socle web existant :
-
-- [ ] **Barre de menus** façon desktop : Fichier / Projet / Exporter / Affichage / Aide — les exports (PDF/ODT/DOCX) y passent par un menu **Exporter** au lieu de boutons dans la barre d'outils
-- [ ] **Barre de menus rétractable** : visible au survol de la souris en haut de la fenêtre (style plein écran), ou bascule manuelle
-- [ ] Raccourcis clavier affichés dans les menus, menu contextuel (clic droit) sur les nodes
-- [ ] Polish général : icônes, espacements, états désactivés (ex. boutons grisés sans projet ouvert)
+- [x] **Barre de menus** façon desktop : Fichier (Nouveau/Ouvrir/Accueil/Quitter) · Projet (Renommer, Statistiques) · **Exporter** (PDF/ODT/DOCX, retirés de la barre d'outils) · Affichage (thèmes, mode sans distraction F11, sons, barre rétractable) · Aide (mises à jour, à propos)
+- [x] **Barre de menus rétractable** : repliée, elle réapparaît quand la souris monte dans les 10 px du haut de la fenêtre (bouton ▴ pour basculer)
+- [ ] Menu contextuel (clic droit) sur les nodes
+- [ ] États désactivés (ex. menus grisés sans projet ouvert)
 
 ## Phase 4 — Avancé v1.5–v2.2
 

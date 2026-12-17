@@ -27,6 +27,57 @@
 
       <!-- Écran projet -->
       <section id="project-screen" class="screen hidden">
+        <div id="menubar-zone"></div>
+        <nav id="menubar">
+          <div class="menu">
+            <button class="menu-btn">Fichier</button>
+            <div class="dropdown">
+              <button data-action="new-project">Nouveau projet…</button>
+              <button data-action="open-project">Ouvrir un projet…</button>
+              <hr />
+              <button data-action="home">Retour à l'accueil</button>
+              <button data-action="quit">Quitter</button>
+            </div>
+          </div>
+          <div class="menu">
+            <button class="menu-btn">Projet</button>
+            <div class="dropdown">
+              <button data-action="rename-project">Renommer le projet…</button>
+              <button data-action="stats">Statistiques…</button>
+            </div>
+          </div>
+          <div class="menu">
+            <button class="menu-btn">Exporter</button>
+            <div class="dropdown">
+              <button data-action="export-pdf">Manuscrit en PDF…</button>
+              <button data-action="export-odt">Manuscrit en ODT…</button>
+              <button data-action="export-docx">Manuscrit en DOCX…</button>
+            </div>
+          </div>
+          <div class="menu">
+            <button class="menu-btn">Affichage</button>
+            <div class="dropdown">
+              <div class="dropdown-label">Thème</div>
+              <button data-action="theme-clair" class="theme-option">Clair</button>
+              <button data-action="theme-sombre" class="theme-option">Sombre</button>
+              <button data-action="theme-sepia" class="theme-option">Sépia</button>
+              <button data-action="theme-ocean" class="theme-option">Océan</button>
+              <hr />
+              <button data-action="focus">Mode sans distraction (F11)</button>
+              <button data-action="toggle-menubar" id="menu-retractable">Barre de menus rétractable ☑</button>
+              <button data-action="toggle-sound" id="menu-sound">Sons de machine à écrire ☐</button>
+            </div>
+          </div>
+          <div class="menu">
+            <button class="menu-btn">Aide</button>
+            <div class="dropdown">
+              <button data-action="check-updates">Rechercher des mises à jour…</button>
+              <button data-action="about">À propos de BrowCocoon</button>
+            </div>
+          </div>
+          <button id="menubar-toggle" title="Replier la barre de menus">▴</button>
+        </nav>
+        <div class="workarea">
         <aside id="sidebar">
           <div class="sidebar-header">
             <button id="btn-home" class="btn small" title="Accueil">🏰</button>
@@ -72,11 +123,6 @@
             <button data-cmd="justifyCenter" class="btn small">☰</button>
             <button data-cmd="justifyRight" class="btn small">⯈</button>
             <span class="sep"></span>
-            <button id="btn-export-pdf" class="btn small" title="Exporter en PDF">PDF</button>
-            <button id="btn-export-odt" class="btn small" title="Exporter en ODT">ODT</button>
-            <button id="btn-export-docx" class="btn small" title="Exporter en DOCX">DOCX</button>
-            <span class="sep"></span>
-            <label class="tool-label"><input type="checkbox" id="chk-sound" /> 🔊 sons</label>
             <label class="tool-label">Chaleur <input type="range" id="warmth" min="0" max="40" value="0" /></label>
             <select id="warmth-color">
               <option value="orange">orange</option>
@@ -126,6 +172,7 @@
             <ul id="glossary-list" class="panel-list"></ul>
           </div>
         </aside>
+        </div>
       </section>
     </div>
 

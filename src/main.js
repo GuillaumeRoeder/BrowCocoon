@@ -10,6 +10,8 @@ const state = {
   data: null,
   currentDocId: null,
   dirty: false,
+  sound: false,
+  menubarRetractable: false,
   find: { hits: [], index: -1, caseSensitive: false },
   wikiCurrentId: null,
   charEditingId: null,
@@ -24,6 +26,7 @@ document.execCommand("defaultParagraphSeparator", false, "p");
 async function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   $("#theme-select").value = theme;
+  markCurrentTheme(theme);
   await invoke("set_theme", { theme });
 }
 
@@ -349,7 +352,7 @@ function applyTypographicShortcuts() {
 /* Sons de machine à écrire (WebAudio) */
 let audioCtx = null;
 function typewriterClick(kind) {
-  if (!$("#chk-sound").checked) return;
+  if (!state.sound) return;
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     const osc = audioCtx.createOscillator();
@@ -803,14 +806,14 @@ async function persistWarmth() {
 $("#warmth").addEventListener("input", persistWarmth);
 $("#warmth-color").addEventListener("change", persistWarmth);
 
-/* ---------- Export ---------- */
+/* ---------- Export (menu Exporter) ---------- */
 
-$("#btn-export-pdf").onclick = async () => {
+async function exportPdf() {
   await saveCurrent();
   const html = await invoke("manuscript_html", { path: state.root });
   $("#print-area").innerHTML = html;
   window.print();
-};
+}
 
 async function exportFile(format, extension) {
   await saveCurrent();
@@ -823,8 +826,101 @@ async function exportFile(format, extension) {
   await invoke("export_manuscript", { path: state.root, format, outPath: out });
   alert(`Manuscrit exporté : ${out}`);
 }
-$("#btn-export-odt").onclick = () => exportFile("odt", "odt");
-$("#btn-export-docx").onclick = () => exportFile("docx", "docx");
+
+/* ---------- Barre de menus ---------- */
+
+document.querySelectorAll(".menu-btn").forEach((btn) => {
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const menu = btn.parentElement;
+    const wasOpen = menu.classList.contains("open");
+    document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open"));
+    if (!wasOpen) menu.classList.add("open");
+  });
+});
+document.addEventListener("click", () => {
+  document.querySelectorAll(".menu.open").forEach((m) => m.classList.remove("open"));
+});
+document.querySelectorAll(".dropdown").forEach((d) => d.addEventListener("click", (e) => e.stopPropagation()));
+
+function markCurrentTheme(theme) {
+  document.querySelectorAll(".theme-option").forEach((b) => {
+    b.classList.toggle("current", b.dataset.action === "theme-" + theme);
+  });
+}
+
+async function runMenuAction(action) {
+  switch (action) {
+    case "new-project": await newProject(); break;
+    case "open-project": await openProjectDialog(); break;
+    case "home": await goHome(); break;
+    case "quit": {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      await saveCurrent();
+      getCurrentWindow().close();
+      break;
+    }
+    case "rename-project": {
+      const name = prompt("Nouveau nom du projet :", state.data.name || "");
+      if (!name || !name.trim()) break;
+      await invoke("set_project_field", { path: state.root, key: "name", value: name.trim() });
+      state.data.name = name.trim();
+      $("#project-name").textContent = state.data.name;
+      break;
+    }
+    case "stats": $("#btn-stats").click(); break;
+    case "export-pdf": await exportPdf(); break;
+    case "export-odt": await exportFile("odt", "odt"); break;
+    case "export-docx": await exportFile("docx", "docx"); break;
+    case "focus": document.body.classList.toggle("focus-mode"); break;
+    case "toggle-sound":
+      state.sound = !state.sound;
+      $("#menu-sound").textContent = state.sound ? "Sons de machine à écrire ☑" : "Sons de machine à écrire ☐";
+      break;
+    case "toggle-menubar":
+      state.menubarRetractable = !state.menubarRetractable;
+      $("#menu-retractable").textContent = state.menubarRetractable ? "Barre de menus rétractable ☑" : "Barre de menus rétractable ☐";
+      document.body.classList.toggle("menubar-hidden", state.menubarRetractable && !document.body.classList.contains("focus-mode"));
+      break;
+    case "check-updates": $("#btn-check-updates").click(); break;
+    case "about": {
+      const v = await getVersion();
+      alert(`BrowCocoon v${v}\nVersion Tauri de WorldCocoon — logiciel d'écriture longue 100 % local.`);
+      break;
+    }
+    default:
+      if (action.startsWith("theme-")) {
+        const theme = action.slice(6);
+        await applyTheme(theme);
+        markCurrentTheme(theme);
+      }
+  }
+}
+
+document.querySelectorAll(".dropdown button[data-action]").forEach((btn) => {
+  btn.addEventListener("click", () => runMenuAction(btn.dataset.action));
+});
+
+$("#menubar-toggle").onclick = () => {
+  document.body.classList.toggle("menubar-hidden");
+};
+/* Barre rétractable : réapparaît quand la souris monte en haut de la fenêtre */
+document.addEventListener("mousemove", (e) => {
+  if (!state.menubarRetractable) return;
+  if (document.body.classList.contains("focus-mode")) return;
+  if (e.clientY < 10 || e.target.closest("#menubar")) document.body.classList.remove("menubar-hidden");
+  else document.body.classList.add("menubar-hidden");
+});
+
+async function goHome() {
+  await saveCurrent();
+  await saveNodeNotes();
+  await saveWikiNote();
+  document.body.classList.remove("focus-mode");
+  $("#project-screen").classList.add("hidden");
+  $("#home-screen").classList.remove("hidden");
+  refreshRecents();
+}
 
 /* ---------- Raccourcis clavier & navigation ---------- */
 
@@ -857,15 +953,8 @@ $("#find-input").addEventListener("keydown", (e) => {
 
 $("#btn-new-project").onclick = newProject;
 $("#btn-open-project").onclick = openProjectDialog;
-$("#btn-home").onclick = async () => {
-  await saveCurrent();
-  await saveNodeNotes();
-  await saveWikiNote();
-  document.body.classList.remove("focus-mode");
-  $("#project-screen").classList.add("hidden");
-  $("#home-screen").classList.remove("hidden");
-  refreshRecents();
-};
+$("#btn-home").onclick = goHome;
+$("#theme-select").onchange = (e) => applyTheme(e.target.value);
 $("#btn-add-root").onclick = async () => {
   const node = await addChildNode(null, "Nouveau node");
   await reloadProject();
