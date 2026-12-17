@@ -27,14 +27,28 @@ du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dan
 - [x] Illustration d'accueil `home_decor.png` (reprise de WorldCocoon), ancrée en bas à gauche
 - [x] Updater signé fonctionnel : `createUpdaterArtifacts`, secrets CI, `latest.json` avec signatures Windows/Linux
 
-## Phase 2 — Confort v1
+## Phase 2 — Confort v1 (résumé)
 
-- [ ] Personnages (fiches nom/âge/description), mini-wiki latéral, glossaire avec surlignage
-- [ ] Recherche/remplacement (Ctrl+F éditeur + projet entier)
-- [ ] Statistiques de lisibilité (port de `core/stats.py`), thèmes clair/sombre/sépia/océan
-- [ ] Mode sans distraction, slider de « chaleur », sons de machine à écrire
+Port des fonctionnalités « confort d'écriture » de WorldCocoon v1 :
 
-## Phase 3 — Avancé v1.5–v2.2
+- **Personnages** : panneau sous l'arbre (liste nom + âge), fiches éditables (prénom/nom/âge/description/pastille), persisté dans `project.json`
+- **Mini-wiki latéral** : wikinodes en arborescence, corbeille dédiée, édition rich text
+- **Glossaire** : termes surlignés en bleu dans l'éditeur, tooltip au survol, autocomplétion façon VS Code
+- **Recherche/remplacement** : barre Ctrl+F dans l'éditeur (toutes occurrences surlignées, remplacer/tout remplacer) + recherche dans tout le projet (Ctrl+Maj+F)
+- **Statistiques** : mots/caractères/phrases, lisibilité (Flesch adapté FR), richesse lexicale, historique horodaté dans `stats.json`
+- **Thèmes** : clair, sombre, sépia, océan (persistés)
+- **Confort** : mode sans distraction (F11), slider de « chaleur » de page, sons de machine à écrire, compteur de mots projet
+
+## Phase 3 — UI moderne
+
+Améliorer l'interface par-dessus le socle web existant :
+
+- [ ] **Barre de menus** façon desktop : Fichier / Projet / Exporter / Affichage / Aide — les exports (PDF/ODT/DOCX) y passent par un menu **Exporter** au lieu de boutons dans la barre d'outils
+- [ ] **Barre de menus rétractable** : visible au survol de la souris en haut de la fenêtre (style plein écran), ou bascule manuelle
+- [ ] Raccourcis clavier affichés dans les menus, menu contextuel (clic droit) sur les nodes
+- [ ] Polish général : icônes, espacements, états désactivés (ex. boutons grisés sans projet ouvert)
+
+## Phase 4 — Avancé v1.5–v2.2
 
 - [ ] Board façon Canva (canvas HTML), correcteur Hunspell (crate Rust `hunspell-rs`)
 - [ ] Chat IA Mistral, synchro cloud chiffrée AES-256-GCM, backups
