@@ -43,7 +43,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Build + release signée (avec latest.json pour l'updater)
-        uses: tauri-apps/tauri-action@v2
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
