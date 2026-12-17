@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BrowCocoon</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- Page d'accueil -->
+      <section id="home-screen" class="screen">
+        <div class="home-card">
+          <img src="/logo.png" alt="BrowCocoon" class="home-logo" />
+          <h1>BrowCocoon</h1>
+          <p class="tagline">Créer son monde dans un cocon — 100 % local.</p>
+          <div class="home-actions">
+            <input id="new-project-name" type="text" placeholder="Nom du nouveau projet" />
+            <button id="btn-new-project" class="btn primary">Nouveau projet…</button>
+            <button id="btn-open-project" class="btn">Ouvrir un projet…</button>
+          </div>
+          <h2>Récents</h2>
+          <ul id="recents-list" class="recents"></ul>
+        </div>
+      </section>
+
+      <!-- Écran projet -->
+      <section id="project-screen" class="screen hidden">
+        <aside id="sidebar">
+          <div class="sidebar-header">
+            <button id="btn-home" class="btn small" title="Accueil">🏰</button>
+            <span id="project-name" class="project-name"></span>
+          </div>
+          <div class="tree-actions">
+            <button id="btn-add-root" class="btn small" title="Ajouter un node racine">＋</button>
+          </div>
+          <ul id="tree" class="tree"></ul>
+          <div id="trash-section">
+            <div class="trash-header">🗑 Corbeille</div>
+            <ul id="trash" class="tree trash"></ul>
+          </div>
+        </aside>
+        <main id="editor-pane">
+          <div id="toolbar" class="toolbar">
+            <button data-cmd="bold" class="btn small"><b>G</b></button>
+            <button data-cmd="italic" class="btn small"><i>I</i></button>
+            <button data-cmd="underline" class="btn small"><u>S</u></button>
+            <span class="sep"></span>
+            <button data-cmd="justifyLeft" class="btn small">⯇</button>
+            <button data-cmd="justifyCenter" class="btn small">☰</button>
+            <button data-cmd="justifyRight" class="btn small">⯈</button>
+            <span class="sep"></span>
+            <button id="btn-export-pdf" class="btn small" title="Exporter en PDF">PDF</button>
+            <button id="btn-export-odt" class="btn small" title="Exporter en ODT">ODT</button>
+            <button id="btn-export-docx" class="btn small" title="Exporter en DOCX">DOCX</button>
+          </div>
+          <div id="editor" class="editor" contenteditable="true"></div>
+          <footer id="statusbar" class="statusbar">
+            <span id="word-count">0 mot</span>
+            <span id="save-indicator"></span>
+          </footer>
+        </main>
+      </section>
+    </div>
+    <div id="print-area"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
