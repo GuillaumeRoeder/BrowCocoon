@@ -1,5 +1,6 @@
 import "./styles.css";
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
@@ -363,16 +364,26 @@ $("#btn-export-docx").onclick = () => exportFile("docx", "docx");
 
 $("#btn-new-project").onclick = newProject;
 $("#btn-open-project").onclick = openProjectDialog;
+function isNewer(a, b) {
+  const pa = a.replace(/^v/, "").split(".").map(Number);
+  const pb = b.replace(/^v/, "").split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  }
+  return false;
+}
+
 $("#btn-check-updates").onclick = async () => {
   try {
+    const current = await getVersion();
     const update = await check();
-    if (update) {
-      if (confirm(`Mise à jour ${update.version} disponible. Télécharger et installer maintenant ?`)) {
+    if (update && isNewer(update.version, current)) {
+      if (confirm(`Mise à jour ${update.version} disponible (version actuelle : ${current}). Télécharger et installer maintenant ?`)) {
         await update.downloadAndInstall();
         await relaunch();
       }
     } else {
-      alert("BrowCocoon est à jour.");
+      alert(`BrowCocoon est à jour (version ${current}).`);
     }
   } catch (e) {
     alert("Vérification des mises à jour impossible : " + e);
@@ -391,4 +402,5 @@ $("#btn-add-root").onclick = async () => {
   if (fresh) selectNode(fresh);
 };
 
+getVersion().then((v) => { $("#app-version").textContent = "v" + v; });
 refreshRecents();

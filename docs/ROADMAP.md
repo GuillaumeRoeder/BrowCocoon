@@ -20,6 +20,13 @@ du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dan
 - [x] Raccourcis typographiques (`---` → —), Entrée = nouveau paragraphe `<p>`
 - [x] Export PDF (impression webview, zone d'impression dédiée), ODT/DOCX (zips générés en Rust, testés)
 
+## Phase 1.5 — Polish accueil & updater ✅
+
+- [x] Version courante affichée sur l'accueil (`getVersion()`), plus d'offre de mise à jour si version identique
+- [x] Correction bascule accueil↔projet (spécificité CSS `.hidden !important`)
+- [x] Illustration d'accueil `home_decor.png` (reprise de WorldCocoon), ancrée en bas à gauche
+- [x] Updater signé fonctionnel : `createUpdaterArtifacts`, secrets CI, `latest.json` avec signatures Windows/Linux
+
 ## Phase 2 — Confort v1
 
 - [ ] Personnages (fiches nom/âge/description), mini-wiki latéral, glossaire avec surlignage

@@ -19,14 +19,24 @@ body {
 }
 
 .screen { min-height: 100vh; }
-.hidden { display: none; }
+.hidden { display: none !important; }
 
 /* --- Accueil --- */
 #home-screen {
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  overflow: hidden;
 }
+.home-decor {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 320px;
+  pointer-events: none;
+}
+.app-version { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
 .home-card {
   background: var(--panel);
   border: 1px solid var(--border);
