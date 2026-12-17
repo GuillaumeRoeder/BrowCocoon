@@ -25,7 +25,7 @@ jobs:
             artifact: BrowCocoon-windows-x64.msi
           # ubuntu-22.04 (glibc 2.35) : binaire Linux compatible distros anciennes (Debian 12, Pop!_OS...)
           - os: ubuntu-22.04
-            artifact: BrowCocoon-linux-x86_64.AppImage
+            artifact: linux
     steps:
       - uses: actions/checkout@v4
 
@@ -45,20 +45,21 @@ jobs:
       - name: Build Tauri
         run: npx tauri build
 
-      - name: Renommer le paquet
+      - name: Renommer les paquets
         shell: bash
         run: |
           mkdir -p dist-release
           if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
-            cp src-tauri/target/release/bundle/msi/*.msi "dist-release/${{ matrix.artifact }}"
+            cp src-tauri/target/release/bundle/msi/*.msi "dist-release/BrowCocoon-windows-x64.msi"
           else
-            cp src-tauri/target/release/bundle/appimage/*.AppImage "dist-release/${{ matrix.artifact }}"
+            cp src-tauri/target/release/bundle/appimage/*.AppImage "dist-release/BrowCocoon-linux-x86_64.AppImage"
+            cp src-tauri/target/release/bundle/deb/*.deb "dist-release/BrowCocoon-linux-x86_64.deb"
           fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: dist-release/${{ matrix.artifact }}
+          path: dist-release/*
           retention-days: 5
 
   release:
