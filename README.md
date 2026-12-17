@@ -21,22 +21,20 @@ Deux couches, comme WorldCocoon :
 - **`src-tauri/src/core/`** = backend Rust sans UI (projet, stockage, récents), testable avec `cargo test` ;
 - **`src/`** = frontend web (page d'accueil, arborescence, éditeur) qui appelle le backend via des commandes Tauri (`invoke`).
 
-## Lancer en développement
+## Installation
 
-Prérequis : Node.js 20+ et Rust (stable). Sur Linux (Debian/Ubuntu), les dépendances système du webview
-sont détectées et installées automatiquement par le script de lancement.
+Télécharger le dernier binaire depuis la page **Releases** (builds automatiques CI au tag `v*`) :
+`BrowCocoon-windows-x64.msi` (Windows) ou `BrowCocoon-linux-x86_64.AppImage` (Linux). Aucune compilation nécessaire.
+Le `.deb` s'installe en un double-clic sur Debian/Ubuntu (dépendances webkit déclarées dans le paquet).
 
-**Le plus simple — le script de lancement gère tout** (vérification des outils, dépendances système
-Linux, `npm ci`, lancement) :
+## Lancer en développement (depuis les sources)
 
-- **Linux / macOS** : `./run.sh` (build release : `./run.sh build`)
-- **Windows** : double-clic sur `run.bat` (build release : `run.bat build`)
-
-En manuel, équivalent à :
+Prérequis : **Node.js 20+** et **Rust** (stable) installés et dans le `PATH`, plus sur Linux les dépendances
+système du webview : `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libayatana-appindicator3-dev librsvg2-dev` (Debian/Ubuntu).
 
 ```bash
 npm install
-npx tauri dev      # lance Vite + l'app avec rechargement à chaud
+npx tauri dev      # lance Vite + l'app avec rechargement à chaud — depuis cmd.exe ou PowerShell, PAS Git Bash
 ```
 
 ## Tester et builder

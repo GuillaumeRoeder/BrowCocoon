@@ -10,7 +10,7 @@ du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dan
 - [x] Commandes Tauri : créer/ouvrir un projet, arbre (ajouter/renommer/supprimer), lire/écrire un document, récents
 - [x] Page d'accueil (Nouveau / Ouvrir / Récents) + écran projet (arborescence + éditeur)
 - [x] Tests `cargo test` + build binaire vérifié
-- [x] Scripts de lancement `run.sh` / `run.bat` (vérification Node/Rust, deps système Linux, `npm ci`, lancement, mode `build`)
+- [x] Déploiement par release : tag `v*` → binaires publiés dans les GitHub Releases (pas de scripts de lancement)
 
 ## Phase 1 — Cœur v0 ✅
 
