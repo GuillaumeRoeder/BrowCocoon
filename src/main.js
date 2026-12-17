@@ -91,7 +91,11 @@ async function openProject(root) {
     renderWiki();
     const first = firstLeaf(state.data.tree);
     if (first) selectNode(first);
-    else $("#editor").innerHTML = "";
+    else {
+      $("#editor").innerHTML = "";
+      $("#notes-node").textContent = "";
+      $("#node-notes").value = "";
+    }
   } catch (e) {
     alert("Erreur lors de l'ouverture du cocon « " + root + " » : " + e);
   }
@@ -287,15 +291,32 @@ async function selectNode(node) {
   if (typeof node === "string") node = findNode(state.data.tree, node);
   if (!node || node.type !== "node") return;
   await saveCurrent();
+  await saveNodeNotes();
   clearFindHits();
   state.currentDocId = node.id;
   const html = await invoke("read_document", { path: state.root, docId: node.id });
   $("#editor").innerHTML = html;
   state.dirty = false;
+  $("#notes-node").textContent = node.title || "(sans titre)";
+  $("#node-notes").value = (state.data.notes || {})[node.id] || "";
   highlightGlossary();
   updateStatus();
   renderTree();
 }
+
+/* Notes (commentaires) attachées au node courant — autosave */
+let notesTimer = null;
+async function saveNodeNotes() {
+  if (!state.root || !state.currentDocId) return;
+  const notes = state.data.notes || {};
+  notes[state.currentDocId] = $("#node-notes").value;
+  await invoke("set_project_field", { path: state.root, key: "notes", value: notes });
+  state.data.notes = notes;
+}
+$("#node-notes").addEventListener("input", () => {
+  clearTimeout(notesTimer);
+  notesTimer = setTimeout(saveNodeNotes, 600);
+});
 
 async function saveCurrent() {
   if (!state.currentDocId || !state.dirty) return;
@@ -672,7 +693,8 @@ function renderWiki() {
     const li = document.createElement("li");
     const label = document.createElement("span");
     label.textContent = w.title || "(sans titre)";
-    label.onclick = () => {
+    label.onclick = async () => {
+      await saveWikiNote();
       state.wikiCurrentId = w.id;
       $("#wiki-editor").value = w.content || "";
     };
@@ -703,13 +725,20 @@ $("#btn-add-wiki").onclick = async () => {
   renderWiki();
 };
 
-$("#btn-save-wiki").onclick = async () => {
-  if (!state.wikiCurrentId) return;
+/* Wiki : autosave à la frappe, pas de bouton */
+let wikiTimer = null;
+async function saveWikiNote() {
+  if (!state.root || !state.wikiCurrentId) return;
   const wiki = state.data.wiki || [];
   const note = wiki.find((w) => w.id === state.wikiCurrentId);
   if (note) note.content = $("#wiki-editor").value;
   await invoke("set_project_field", { path: state.root, key: "wiki", value: wiki });
-};
+  state.data.wiki = wiki;
+}
+$("#wiki-editor").addEventListener("input", () => {
+  clearTimeout(wikiTimer);
+  wikiTimer = setTimeout(saveWikiNote, 600);
+});
 
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.onclick = () => {
@@ -830,6 +859,8 @@ $("#btn-new-project").onclick = newProject;
 $("#btn-open-project").onclick = openProjectDialog;
 $("#btn-home").onclick = async () => {
   await saveCurrent();
+  await saveNodeNotes();
+  await saveWikiNote();
   document.body.classList.remove("focus-mode");
   $("#project-screen").classList.add("hidden");
   $("#home-screen").classList.remove("hidden");
