@@ -122,7 +122,63 @@ body {
 .btn.small { padding: 0.2rem 0.5rem; font-size: 0.85rem; }
 
 /* --- Projet --- */
-#project-screen { display: flex; height: 100vh; }
+#project-screen { display: flex; flex-direction: column; height: 100vh; }
+.workarea { display: flex; flex: 1; min-height: 0; }
+
+/* Barre de menus */
+#menubar {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: 0.15rem 0.4rem;
+  position: relative;
+  z-index: 50;
+  transition: transform 0.18s ease;
+}
+body.menubar-hidden #menubar { transform: translateY(-100%); position: absolute; left: 0; right: 0; top: 0; }
+#menubar-zone { position: absolute; top: 0; left: 0; right: 0; height: 6px; z-index: 49; }
+.menu { position: relative; }
+.menu-btn {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.menu-btn:hover, .menu.open .menu-btn { background: var(--accent-soft); }
+.dropdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 15rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px var(--shadow);
+  padding: 0.3rem;
+  z-index: 60;
+}
+.menu.open .dropdown { display: flex; flex-direction: column; }
+.dropdown button {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding: 0.4rem 0.7rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+.dropdown button:hover { background: var(--accent-soft); }
+.dropdown hr { border: none; border-top: 1px solid var(--border); margin: 0.3rem 0; width: 100%; }
+.dropdown-label { font-size: 0.75rem; color: var(--muted); padding: 0.2rem 0.7rem; }
+.theme-option.current::after { content: " ✓"; color: var(--accent); }
+#menubar-toggle { margin-left: auto; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.8rem; padding: 0.2rem 0.5rem; }
 #sidebar {
   width: 16rem;
   border-right: 1px solid var(--border);
@@ -333,7 +389,8 @@ body.focus-mode #sidebar,
 body.focus-mode #right-panel,
 body.focus-mode .toolbar,
 body.focus-mode .statusbar,
-body.focus-mode #find-bar { display: none !important; }
+body.focus-mode #find-bar,
+body.focus-mode #menubar { display: none !important; }
 body.focus-mode #project-screen { height: 100vh; }
 body.focus-mode .paper-scroll { padding: 0; }
 body.focus-mode .paper { max-width: none; min-height: 100vh; border-radius: 0; box-shadow: none; }
