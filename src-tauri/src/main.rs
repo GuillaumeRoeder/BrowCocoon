@@ -17,7 +17,8 @@ fn create_project(parent_dir: String, name: String, language: String) -> Result<
     let first_title = if language == "fr" { "Première note" } else { "First note" };
     project::add_node(&mut data, None, first_title);
     storage::save_project(&root, &mut data)?;
-    recents::add_recent(root.to_str().unwrap_or_default(), &name)?;
+    // récents en « best effort » : un échec ne doit pas empêcher la création du projet
+    let _ = recents::add_recent(root.to_str().unwrap_or_default(), &name);
     Ok(json!({ "root": root.to_string_lossy(), "data": data }))
 }
 
@@ -29,7 +30,7 @@ fn open_project(path: String) -> Result<Value, String> {
         .ok_or_else(|| format!("« {path} » n'est pas un cocon (project.json introuvable)"))?;
     project::ensure_root(&mut data);
     if let Some(name) = data.get("name").and_then(Value::as_str) {
-        recents::add_recent(&path, name)?;
+        let _ = recents::add_recent(&path, name);
     }
     Ok(json!({ "root": path, "data": data }))
 }
@@ -139,6 +140,7 @@ fn remove_recent(path: String) -> Result<(), String> {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             create_project,
             open_project,
@@ -158,4 +160,25 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de BrowCocoon");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn create_then_open_project_roundtrip() {
+        let parent = std::env::temp_dir().join(format!("browcocoon-cmd-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&parent).unwrap();
+        let created = create_project(parent.to_string_lossy().to_string(), "Mon test".into(), "fr".into())
+            .expect("create_project doit réussir");
+        let root = created["root"].as_str().unwrap().to_string();
+        assert!(std::path::Path::new(&root).join("project.json").exists());
+        let opened = open_project(root.clone()).expect("open_project doit réussir");
+        assert_eq!(opened["root"], root);
+        let tree = opened["data"]["tree"].as_array().unwrap();
+        assert_eq!(tree[0]["title"], "Livre");
+        assert_eq!(tree[0]["children"][0]["title"], "Première note");
+        std::fs::remove_dir_all(&parent).ok();
+    }
 }

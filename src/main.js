@@ -1,6 +1,8 @@
 import "./styles.css";
 import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { check } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
 
 const state = {
   root: null,
@@ -38,38 +40,50 @@ async function refreshRecents() {
 }
 
 async function newProject() {
-  const parentDir = await open({ directory: true, title: "Choisir le dossier racine du cocon" });
-  if (!parentDir) return;
-  const name = $("#new-project-name").value.trim() || "Nouveau cocon";
-  const result = await invoke("create_project", {
-    parentDir,
-    name,
-    language: "fr",
-  });
-  await openProject(result.root);
+  try {
+    const parentDir = await open({ directory: true, title: "Choisir le dossier racine du cocon" });
+    if (!parentDir) return;
+    const name = $("#new-project-name").value.trim() || "Nouveau cocon";
+    const result = await invoke("create_project", {
+      parentDir,
+      name,
+      language: "fr",
+    });
+    await openProject(result.root);
+  } catch (e) {
+    alert("Erreur lors de la création du projet : " + e);
+  }
 }
 
 async function openProjectDialog() {
-  const dir = await open({ directory: true, title: "Ouvrir un cocon" });
-  if (dir) await openProject(dir);
+  try {
+    const dir = await open({ directory: true, title: "Ouvrir un cocon" });
+    if (dir) await openProject(dir);
+  } catch (e) {
+    alert("Erreur lors de l'ouverture du projet : " + e);
+  }
 }
 
 /* ---------- Projet ---------- */
 
 async function openProject(root) {
-  const result = await invoke("open_project", { path: root });
-  state.root = result.root;
-  state.data = result.data;
-  state.currentDocId = null;
-  state.dirty = false;
-  $("#project-name").textContent = state.data.name;
-  $("#home-screen").classList.add("hidden");
-  $("#project-screen").classList.remove("hidden");
-  renderTree();
-  renderTrash();
-  const first = firstLeaf(state.data.tree);
-  if (first) selectNode(first.id);
-  else $("#editor").innerHTML = "";
+  try {
+    const result = await invoke("open_project", { path: root });
+    state.root = result.root;
+    state.data = result.data;
+    state.currentDocId = null;
+    state.dirty = false;
+    $("#project-name").textContent = state.data.name;
+    $("#home-screen").classList.add("hidden");
+    $("#project-screen").classList.remove("hidden");
+    renderTree();
+    renderTrash();
+    const first = firstLeaf(state.data.tree);
+    if (first) selectNode(first);
+    else $("#editor").innerHTML = "";
+  } catch (e) {
+    alert("Erreur lors de l'ouverture du cocon « " + root + " » : " + e);
+  }
 }
 
 async function reloadProject() {
@@ -349,6 +363,21 @@ $("#btn-export-docx").onclick = () => exportFile("docx", "docx");
 
 $("#btn-new-project").onclick = newProject;
 $("#btn-open-project").onclick = openProjectDialog;
+$("#btn-check-updates").onclick = async () => {
+  try {
+    const update = await check();
+    if (update) {
+      if (confirm(`Mise à jour ${update.version} disponible. Télécharger et installer maintenant ?`)) {
+        await update.downloadAndInstall();
+        await relaunch();
+      }
+    } else {
+      alert("BrowCocoon est à jour.");
+    }
+  } catch (e) {
+    alert("Vérification des mises à jour impossible : " + e);
+  }
+};
 $("#btn-home").onclick = async () => {
   await saveCurrent();
   $("#project-screen").classList.add("hidden");

@@ -33,5 +33,13 @@
       "icons/icon.ico",
       "icons/icon.png"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg4MDZBRDk1RjlDQjM4NjkKUldScE9NdjVsYTBHaUl1SVV3emp2d3E4T09vUTFMa29rNWhXbzR5WDJsUGNwWTBNWGpBWWJjaDIK",
+      "endpoints": [
+        "https://github.com/GuillaumeRoeder/BrowCocoon/releases/latest/download/latest.json"
+      ]
+    }
   }
 }
