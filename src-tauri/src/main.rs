@@ -4,7 +4,7 @@
 
 mod core;
 
-use core::{exporters, project, recents, storage};
+use core::{exporters, project, recents, search, stats, storage};
 use serde_json::{json, Value};
 use std::path::Path;
 
@@ -141,6 +141,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             create_project,
             open_project,
@@ -155,11 +156,120 @@ fn main() {
             get_project,
             manuscript_html,
             export_manuscript,
+            search_project,
+            replace_in_project,
+            get_stats,
+            record_stats_snapshot,
+            set_project_field,
+            get_theme,
+            set_theme,
             list_recents,
             remove_recent,
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de BrowCocoon");
+}
+
+/// Recherche dans tout le projet : liste des nodes avec nombre d'occurrences et extrait.
+#[tauri::command]
+fn search_project(path: String, query: String, case_sensitive: bool) -> Result<Vec<search::SearchHit>, String> {
+    let root = Path::new(&path);
+    let data = recents::load_data(&path)?;
+    let tree = data.get("tree").cloned().unwrap_or(Value::Array(vec![]));
+    let tree_ref = tree.as_array().cloned().unwrap_or_default();
+    Ok(search::search_project(
+        &tree_ref,
+        &|id| storage::read_document(root, id),
+        &stats::html_to_text,
+        &query,
+        case_sensitive,
+    ))
+}
+
+/// Remplace dans tous les documents du projet. Retourne le nombre total de remplacements.
+#[tauri::command]
+fn replace_in_project(path: String, query: String, replacement: String, case_sensitive: bool) -> Result<usize, String> {
+    let root = Path::new(&path);
+    let data = recents::load_data(&path)?;
+    let mut ids = Vec::new();
+    if let Some(tree) = data.get("tree").and_then(Value::as_array) {
+        project::collect_documents(tree, &mut ids);
+    }
+    let mut total = 0;
+    for (_title, id) in ids {
+        let html = storage::read_document(root, &id);
+        let (new_html, n) = search::replace_in_html(&html, &query, &replacement, case_sensitive);
+        if n > 0 {
+            storage::write_document(root, &id, &new_html)?;
+            total += n;
+        }
+    }
+    Ok(total)
+}
+
+/// Statistiques d'un document (doc_id) ou du projet entier (None).
+#[tauri::command]
+fn get_stats(path: String, doc_id: Option<String>) -> Result<stats::Stats, String> {
+    let root = Path::new(&path);
+    let text = match doc_id {
+        Some(id) => stats::html_to_text(&storage::read_document(root, &id)),
+        None => {
+            let data = recents::load_data(&path)?;
+            let mut ids = Vec::new();
+            if let Some(tree) = data.get("tree").and_then(Value::as_array) {
+                project::collect_documents(tree, &mut ids);
+            }
+            ids.iter()
+                .map(|(_t, id)| stats::html_to_text(&storage::read_document(root, id)))
+                .collect::<Vec<_>>()
+                .join("\n")
+        }
+    };
+    Ok(stats::compute_stats(&text))
+}
+
+/// Enregistre un snapshot de stats dans stats.json (au plus un par minute).
+#[tauri::command]
+fn record_stats_snapshot(path: String) -> Result<(), String> {
+    let root = Path::new(&path);
+    let data = recents::load_data(&path)?;
+    let mut ids = Vec::new();
+    if let Some(tree) = data.get("tree").and_then(Value::as_array) {
+        project::collect_documents(tree, &mut ids);
+    }
+    let text = ids
+        .iter()
+        .map(|(_t, id)| stats::html_to_text(&storage::read_document(root, id)))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let s = stats::compute_stats(&text);
+    stats::append_snapshot(root, &s)
+}
+
+/// Met à jour un champ du projet (characters, glossary, wiki, editor_warmth, editor_warmth_color, save_mode…).
+#[tauri::command]
+fn set_project_field(path: String, key: String, value: Value) -> Result<(), String> {
+    let root = Path::new(&path);
+    let mut data = recents::load_data(&path)?;
+    project::set_field(&mut data, &key, value);
+    storage::save_project(root, &mut data)
+}
+
+/// Thème global de l'interface (persisté hors du cocon).
+#[tauri::command]
+fn get_theme() -> Result<String, String> {
+    let file = recents::config_dir().join("theme.txt");
+    Ok(fs_read(&file).unwrap_or_else(|| "clair".to_string()))
+}
+
+#[tauri::command]
+fn set_theme(theme: String) -> Result<(), String> {
+    std::fs::create_dir_all(recents::config_dir()).map_err(|e| e.to_string())?;
+    std::fs::write(recents::config_dir().join("theme.txt"), theme).map_err(|e| e.to_string())
+}
+
+fn fs_read(path: &Path) -> Option<String> {
+    std::fs::read_to_string(path).ok().map(|s| s.trim().to_string())
 }
 
 #[cfg(test)]
