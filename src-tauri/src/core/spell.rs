@@ -17,6 +17,7 @@ pub struct Misspelling {
 #[allow(non_camel_case_types)]
 type HunspellHandle = *mut std::ffi::c_void;
 
+#[cfg(target_os = "linux")]
 extern "C" {
     fn Hunspell_create(affpath: *const c_char, dicpath: *const c_char) -> HunspellHandle;
     fn Hunspell_destroy(h: HunspellHandle);
@@ -25,13 +26,16 @@ extern "C" {
     fn Hunspell_free_list(h: HunspellHandle, slst: *mut *mut *mut c_char, n: c_int);
 }
 
+#[cfg(target_os = "linux")]
 struct Speller {
     handle: HunspellHandle,
 }
 
 // Le handle C n'est utilisé que derrière le Mutex global.
+#[cfg(target_os = "linux")]
 unsafe impl Send for Speller {}
 
+#[cfg(target_os = "linux")]
 impl Speller {
     fn new() -> Result<Speller, String> {
         let aff = CString::new("/usr/share/hunspell/fr.aff").unwrap();
@@ -68,15 +72,23 @@ impl Speller {
     }
 }
 
+#[cfg(target_os = "linux")]
 impl Drop for Speller {
     fn drop(&mut self) {
         unsafe { Hunspell_destroy(self.handle) };
     }
 }
 
+#[cfg(target_os = "linux")]
 static SPELLER: Mutex<Option<Speller>> = Mutex::new(None);
 
 /// Vérifie un texte brut ; retourne les fautes avec suggestions.
+#[cfg(not(target_os = "linux"))]
+pub fn check_text(_text: &str) -> Result<Vec<Misspelling>, String> {
+    Err("Correcteur Hunspell disponible sous Linux uniquement pour l'instant (bundling Windows à venir).".into())
+}
+
+#[cfg(target_os = "linux")]
 pub fn check_text(text: &str) -> Result<Vec<Misspelling>, String> {
     let mut guard = SPELLER.lock().map_err(|e| e.to_string())?;
     if guard.is_none() {
@@ -113,7 +125,7 @@ pub fn check_text(text: &str) -> Result<Vec<Misspelling>, String> {
     Ok(out)
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::*;
 

@@ -1,4 +1,6 @@
 fn main() {
-    println!("cargo:rustc-link-lib=hunspell");
+    if cfg!(target_os = "linux") {
+        println!("cargo:rustc-link-lib=hunspell");
+    }
     tauri_build::build()
 }
