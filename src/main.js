@@ -1117,6 +1117,85 @@ $("#editor").addEventListener("contextmenu", (e) => {
 });
 document.addEventListener("click", () => $("#spell-menu").classList.add("hidden"));
 
+/* ---------- Board façon Canva ---------- */
+
+function boardCards() {
+  return state.data.board || [];
+}
+
+async function saveBoard(cards) {
+  await invoke("set_project_field", { path: state.root, key: "board", value: cards });
+  state.data.board = cards;
+}
+
+function renderBoard() {
+  const canvas = $("#board-canvas");
+  canvas.innerHTML = "";
+  for (const card of boardCards()) {
+    const el = document.createElement("div");
+    el.className = "board-card";
+    el.style.left = card.x + "px";
+    el.style.top = card.y + "px";
+    if (card.color) el.style.borderLeftColor = card.color;
+    el.dataset.id = card.id;
+    const title = document.createElement("input");
+    title.className = "card-title";
+    title.value = card.title || "";
+    title.placeholder = "Titre…";
+    const body = document.createElement("textarea");
+    body.className = "card-body";
+    body.value = card.content || "";
+    body.placeholder = "Note…";
+    const del = document.createElement("button");
+    del.className = "card-del";
+    del.textContent = "✕";
+    del.onclick = async () => {
+      await saveBoard(boardCards().filter((c) => c.id !== card.id));
+      renderBoard();
+    };
+    title.addEventListener("input", async () => { card.title = title.value; await saveBoard(boardCards()); });
+    body.addEventListener("input", async () => { card.content = body.value; await saveBoard(boardCards()); });
+    el.append(del, title, body);
+    // déplacement par glisser-déposer
+    el.addEventListener("pointerdown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      e.preventDefault();
+      const startX = e.clientX - el.offsetLeft;
+      const startY = e.clientY - el.offsetTop;
+      const move = (ev) => {
+        el.style.left = Math.max(0, ev.clientX - startX) + "px";
+        el.style.top = Math.max(0, ev.clientY - startY) + "px";
+      };
+      const up = async (ev) => {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", up);
+        card.x = Math.max(0, ev.clientX - startX);
+        card.y = Math.max(0, ev.clientY - startY);
+        await saveBoard(boardCards());
+      };
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up);
+    });
+    canvas.appendChild(el);
+  }
+}
+
+$("#btn-add-card").onclick = async () => {
+  const cards = boardCards();
+  cards.push({ id: Math.random().toString(16).slice(2, 14), title: "Nouvelle carte", content: "", x: 40 + cards.length * 30, y: 40 + cards.length * 30, color: "#7c5cbf" });
+  await saveBoard(cards);
+  renderBoard();
+};
+
+$("#btn-board").onclick = () => {
+  const toBoard = $("#board-pane").classList.contains("hidden");
+  $("#board-pane").classList.toggle("hidden", !toBoard);
+  $(".paper-scroll").classList.toggle("hidden", toBoard);
+  $("#btn-board").textContent = toBoard ? "✏️" : "🗺";
+  if (toBoard) renderBoard();
+};
+
+/* ---------- Raccourcis clavier & navigation ---------- */
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.shiftKey) {
     e.preventDefault();

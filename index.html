@@ -127,6 +127,7 @@
             <button data-cmd="justifyRight" class="btn small">⯈</button>
             <span class="sep"></span>
             <button id="btn-spell" class="btn small" title="Vérifier l'orthographe (Hunspell FR)">ABC</button>
+            <button id="btn-board" class="btn small" title="Board (cartes déplaçables)">🗺</button>
             <span class="sep"></span>
             <label class="tool-label">Chaleur <input type="range" id="warmth" min="0" max="40" value="0" /></label>
             <select id="warmth-color">
@@ -138,6 +139,10 @@
             <div class="paper">
               <div id="editor" class="editor" contenteditable="true"></div>
             </div>
+          </div>
+          <div id="board-pane" class="hidden">
+            <div class="board-toolbar"><button id="btn-add-card" class="btn small">＋ Nouvelle carte</button></div>
+            <div id="board-canvas"></div>
           </div>
           <div id="find-bar" class="hidden">
             <input id="find-input" type="text" placeholder="Rechercher (Ctrl+F)" />
