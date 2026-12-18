@@ -51,7 +51,8 @@ du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dan
 - [x] **Board façon Canva** : bouton 🗺 dans la barre d'outils, cartes déplaçables (glisser-déposer), titre + contenu éditables, persisté dans `project.json > board`
 - [x] **Backups** : ZIP horodatés dans `<cocon>/backups/`, auto tous les N saves (`auto_backup_every`, défaut 50), rétention `auto_backup_max` (défaut 10), créer/restaurer depuis le menu Fichier (tests inclus)
 - [x] **Chat IA Mistral** : onglet « Chat IA » (Mistral small), Projet → Clé API Mistral (stockée hors du cocon), bouton « ＋ texte courant » pour le contexte
-- [ ] Synchro cloud chiffrée AES-256-GCM
+- [x] **Export/import chiffré AES-256-GCM** (Argon2 + AES-256-GCM, fichier `.bcco`, mot de passe ≥ 8 car.) : Fichier → Exporter/Importer un cocon chiffré — test de roundtrip inclus
+- [ ] Vraie synchro cloud : nécessite un backend (à concevoir — la brique chiffrement est prête)
 
 ## Compatibilité WorldCocoon (Python) ✅
 

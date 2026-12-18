@@ -962,6 +962,28 @@ async function runMenuAction(action) {
       $("#menu-retractable").textContent = state.menubarRetractable ? "Barre de menus rétractable ☑" : "Barre de menus rétractable ☐";
       document.body.classList.toggle("menubar-hidden", state.menubarRetractable && !document.body.classList.contains("focus-mode"));
       break;
+    case "export-encrypted": {
+      const out = await save({ title: "Exporter le cocon chiffré", defaultPath: (state.data.name || "cocon") + ".bcco", filters: [{ name: "Cocon chiffré", extensions: ["bcco"] }] });
+      if (!out) break;
+      const pw = prompt("Mot de passe du chiffrement (min. 8 caractères) :");
+      if (!pw) break;
+      const pw2 = prompt("Confirmez le mot de passe :");
+      if (pw !== pw2) { alert("Mots de passe différents."); break; }
+      await invoke("export_encrypted", { path: state.root, outPath: out, password: pw });
+      alert("Cocon exporté chiffré : " + out);
+      break;
+    }
+    case "import-encrypted": {
+      const file = await open({ title: "Importer un cocon chiffré", filters: [{ name: "Cocon chiffré", extensions: ["bcco"] }] });
+      if (!file) break;
+      const pw = prompt("Mot de passe du cocon chiffré :");
+      if (!pw) break;
+      const dest = await open({ directory: true, title: "Dossier de destination du cocon importé" });
+      if (!dest) break;
+      await invoke("import_encrypted", { filePath: file, destDir: dest, password: pw });
+      alert("Cocon importé dans : " + dest);
+      break;
+    }
     case "create-backup": {
       const name = await invoke("create_backup", { path: state.root });
       alert(`Sauvegarde créée : ${name}`);

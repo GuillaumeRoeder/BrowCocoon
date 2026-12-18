@@ -3,6 +3,7 @@
 
 pub mod ai;
 pub mod backup;
+pub mod crypto;
 pub mod exporters;
 pub mod project;
 pub mod recents;
