@@ -71,7 +71,6 @@
               <button data-action="theme-ocean" class="theme-option">Océan</button>
               <hr />
               <button data-action="focus">Mode sans distraction (F11)</button>
-              <button data-action="toggle-menubar" id="menu-retractable">Barre de menus rétractable ☑</button>
               <button data-action="toggle-sound" id="menu-sound">Sons de machine à écrire ☐</button>
             </div>
           </div>
@@ -87,7 +86,6 @@
         <div class="workarea">
         <aside id="sidebar">
           <div class="sidebar-header">
-            <button id="btn-home" class="btn small" title="Accueil">🏰</button>
             <span id="project-name" class="project-name"></span>
             <select id="theme-select" title="Thème">
               <option value="clair">Clair</option>
@@ -119,6 +117,7 @@
             <ul id="characters-list" class="panel-list"></ul>
           </div>
         </aside>
+        <div class="splitter" id="splitter-left" title="Redimensionner"></div>
 
         <main id="editor-pane">
           <div id="toolbar" class="toolbar">
@@ -164,6 +163,7 @@
             <span id="save-indicator"></span>
           </footer>
         </main>
+        <div class="splitter" id="splitter-right" title="Redimensionner"></div>
 
         <aside id="right-panel">
           <div id="notes-block">
