@@ -183,7 +183,7 @@ function renderNode(node) {
   const title = document.createElement("span");
   title.className = "node-title";
   title.textContent = node.title || "(sans titre)";
-  title.ondblclick = (e) => { e.stopPropagation(); startInlineRename(row, node, title); };
+  title.ondblclick = (e) => { e.stopPropagation(); clearTimeout(row._clickTimer); startInlineRename(row, node, title); };
   row.appendChild(title);
   if (node.type === "node" && !node.root) {
     const actions = document.createElement("span");
@@ -199,7 +199,11 @@ function renderNode(node) {
     actions.append(add, del);
     row.appendChild(actions);
   }
-  row.onclick = () => selectNode(node);
+  row.onclick = () => {
+    if (row.querySelector(".node-title-input")) return;
+    clearTimeout(row._clickTimer);
+    row._clickTimer = setTimeout(() => selectNode(node), 220);
+  };
   row.addEventListener("contextmenu", (e) => showContextMenu(e, node));
   setupDragDrop(row, node);
   li.appendChild(row);
@@ -962,11 +966,6 @@ async function runMenuAction(action) {
       state.sound = !state.sound;
       $("#menu-sound").textContent = state.sound ? "Sons de machine à écrire ☑" : "Sons de machine à écrire ☐";
       break;
-    case "toggle-menubar":
-      state.menubarRetractable = !state.menubarRetractable;
-      $("#menu-retractable").textContent = state.menubarRetractable ? "Barre de menus rétractable ☑" : "Barre de menus rétractable ☐";
-      document.body.classList.toggle("menubar-hidden", state.menubarRetractable && !document.body.classList.contains("focus-mode"));
-      break;
     case "export-encrypted": {
       const out = await save({ title: "Exporter le cocon chiffré", defaultPath: (state.data.name || "cocon") + ".bcco", filters: [{ name: "Cocon chiffré", extensions: ["bcco"] }] });
       if (!out) break;
@@ -1271,6 +1270,37 @@ $("#btn-chat-context").onclick = () => {
   chatHistory.push(["system", `Contexte : ${text.slice(0, 6000)}`]);
 };
 
+/* ---------- Splitters (redimensionnement des panneaux) ---------- */
+
+function makeSplitter(id, cssVar, min, max) {
+  const el = $(id);
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    el.classList.add("dragging");
+    document.body.style.cursor = "col-resize";
+    const move = (ev) => {
+      const w = Math.min(max, Math.max(min, ev.clientX - (id === "#splitter-left" ? 0 : 0)));
+      if (id === "#splitter-left") {
+        const w2 = Math.min(max, Math.max(min, ev.clientX));
+        document.documentElement.style.setProperty(cssVar, w2 + "px");
+      } else {
+        const w2 = Math.min(max, Math.max(min, window.innerWidth - ev.clientX));
+        document.documentElement.style.setProperty(cssVar, w2 + "px");
+      }
+    };
+    const up = () => {
+      el.classList.remove("dragging");
+      document.body.style.cursor = "";
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", up);
+    };
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", up);
+  });
+}
+makeSplitter("#splitter-left", "--sidebar-w", 180, 420);
+makeSplitter("#splitter-right", "--right-w", 200, 480);
+
 /* ---------- Raccourcis clavier & navigation ---------- */
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.shiftKey) {
@@ -1313,7 +1343,6 @@ $("#np-name").addEventListener("keydown", (e) => {
 });
 $("#btn-new-project").onclick = newProject;
 $("#btn-open-project").onclick = openProjectDialog;
-$("#btn-home").onclick = goHome;
 $("#menubar-home").onclick = goHome;
 $("#theme-select").onchange = (e) => applyTheme(e.target.value);
 $("#btn-add-root").onclick = async () => {

@@ -225,8 +225,15 @@ body.no-project .menu[data-menu="exporter"] .menu-btn {
   background: var(--bg);
   color: var(--text);
 }
+.splitter {
+  width: 6px;
+  cursor: col-resize;
+  background: transparent;
+  flex: none;
+}
+.splitter:hover, .splitter.dragging { background: var(--accent); }
 #sidebar {
-  width: 16rem;
+  width: var(--sidebar-w, 16rem);
   border-right: 1px solid var(--border);
   background: var(--panel);
   display: flex;
@@ -431,7 +438,7 @@ body.no-project .menu[data-menu="exporter"] .menu-btn {
 
 /* --- Panneau droit (wiki / glossaire) --- */
 #right-panel {
-  width: 15rem;
+  width: var(--right-w, 15rem);
   border-left: 1px solid var(--border);
   background: var(--panel);
   display: flex;
@@ -524,3 +531,5 @@ body.focus-mode .paper { max-width: none; min-height: 100vh; border-radius: 0; b
   #print-area h1 { font-size: 20pt; }
   #print-area h2 { font-size: 15pt; margin-top: 1.5em; }
 }
+
+#characters-section { margin-top: 0.5rem; border-top: 3px double var(--border); padding-top: 0.4rem; }
