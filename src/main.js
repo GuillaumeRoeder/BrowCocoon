@@ -1033,6 +1033,90 @@ document.querySelectorAll('.menu[data-menu="projet"] .menu-btn, .menu[data-menu=
   });
 });
 
+/* ---------- Correcteur orthographique (Hunspell FR) ---------- */
+
+function clearSpellMarks() {
+  const editor = $("#editor");
+  editor.querySelectorAll(".spell-error").forEach((el) => el.replaceWith(document.createTextNode(el.textContent)));
+  editor.normalize();
+}
+
+$("#btn-spell").onclick = async () => {
+  clearSpellMarks();
+  const text = $("#editor").textContent || "";
+  let misspellings = [];
+  try {
+    misspellings = await invoke("spellcheck_text", { text });
+  } catch (e) {
+    alert("Correcteur indisponible : " + e);
+    return;
+  }
+  const bad = new Map();
+  for (const m of misspellings) {
+    if (!bad.has(m.word.toLowerCase())) bad.set(m.word.toLowerCase(), m.suggestions);
+  }
+  const editor = $("#editor");
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      if (node.parentElement.closest(".spell-error, .search-hit, .glossary-term")) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  const wordRe = /[A-Za-zÀ-ÿœæŒÆ]+(?:['’\-][A-Za-zÀ-ÿ]+)*/g;
+  let count = 0;
+  for (const node of nodes) {
+    const textNode = node.nodeValue;
+    let frag = null;
+    let last = 0;
+    for (const m of textNode.matchAll(wordRe)) {
+      const w = m[0];
+      if (bad.has(w.toLowerCase())) {
+        count++;
+        frag = frag || document.createDocumentFragment();
+        frag.appendChild(document.createTextNode(textNode.slice(last, m.index)));
+        const span = document.createElement("span");
+        span.className = "spell-error";
+        span.textContent = w;
+        span.dataset.suggestions = JSON.stringify(bad.get(w.toLowerCase()));
+        frag.appendChild(span);
+        last = m.index + w.length;
+      }
+    }
+    if (frag) {
+      frag.appendChild(document.createTextNode(textNode.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    }
+  }
+  alert(count ? `${count} faute(s) soulignée(s) — clic droit sur un mot pour les suggestions.` : "Aucune faute détectée.");
+};
+
+$("#editor").addEventListener("contextmenu", (e) => {
+  const span = e.target.closest(".spell-error");
+  if (!span) return;
+  e.preventDefault();
+  const menu = $("#spell-menu");
+  $("#spell-menu-word").textContent = `« ${span.textContent} » →`;
+  const items = $("#spell-menu-items");
+  items.innerHTML = "";
+  for (const s of JSON.parse(span.dataset.suggestions || "[]")) {
+    const b = document.createElement("button");
+    b.textContent = s;
+    b.onclick = () => {
+      span.replaceWith(document.createTextNode(s));
+      $("#editor").dispatchEvent(new Event("input"));
+      menu.classList.add("hidden");
+    };
+    items.appendChild(b);
+  }
+  menu.classList.remove("hidden");
+  menu.style.left = Math.min(e.clientX, window.innerWidth - 200) + "px";
+  menu.style.top = Math.min(e.clientY, window.innerHeight - 200) + "px";
+});
+document.addEventListener("click", () => $("#spell-menu").classList.add("hidden"));
+
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.shiftKey) {
     e.preventDefault();

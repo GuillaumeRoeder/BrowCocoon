@@ -4,7 +4,7 @@
 
 mod core;
 
-use core::{backup, exporters, project, recents, search, stats, storage};
+use core::{backup, exporters, project, recents, search, spell, stats, storage};
 use serde_json::{json, Value};
 use std::path::Path;
 
@@ -120,6 +120,12 @@ fn write_document(path: String, doc_id: String, html: String) -> Result<(), Stri
     storage::save_project(root, &mut data)
 }
 
+/// Vérifie l'orthographe d'un texte (hunspell FR) : liste des fautes avec suggestions.
+#[tauri::command]
+fn spellcheck_text(text: String) -> Result<Vec<spell::Misspelling>, String> {
+    spell::check_text(&text)
+}
+
 /// Crée une sauvegarde manuelle du cocon.
 #[tauri::command]
 fn create_backup(path: String) -> Result<String, String> {
@@ -217,6 +223,7 @@ fn main() {
             list_recents,
             remove_recent,
             delete_project,
+            spellcheck_text,
             create_backup,
             list_backups,
             restore_backup,

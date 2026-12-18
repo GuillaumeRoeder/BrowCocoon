@@ -47,7 +47,8 @@ du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dan
 
 ## Phase 4 — Avancé v1.5–v2.2
 
-- [ ] Board façon Canva (canvas HTML), correcteur Hunspell (crate Rust `hunspell-rs`)
+- [x] **Correcteur Hunspell FR** : FFI direct sur libhunspell (dictionnaire système `/usr/share/hunspell/fr`), bouton ABC, soulignement ondulé rouge, clic droit → suggestions (tests inclus)
+- [ ] Board façon Canva (canvas HTML)
 - [x] **Backups** : ZIP horodatés dans `<cocon>/backups/`, auto tous les N saves (`auto_backup_every`, défaut 50), rétention `auto_backup_max` (défaut 10), créer/restaurer depuis le menu Fichier (tests inclus)
 - [ ] Chat IA Mistral, synchro cloud chiffrée AES-256-GCM
 

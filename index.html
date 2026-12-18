@@ -126,6 +126,8 @@
             <button data-cmd="justifyCenter" class="btn small">☰</button>
             <button data-cmd="justifyRight" class="btn small">⯈</button>
             <span class="sep"></span>
+            <button id="btn-spell" class="btn small" title="Vérifier l'orthographe (Hunspell FR)">ABC</button>
+            <span class="sep"></span>
             <label class="tool-label">Chaleur <input type="range" id="warmth" min="0" max="40" value="0" /></label>
             <select id="warmth-color">
               <option value="orange">orange</option>
@@ -201,6 +203,10 @@
       </div>
     </div>
 
+    <div id="spell-menu" class="hidden">
+      <div id="spell-menu-word" class="dropdown-label"></div>
+      <div id="spell-menu-items"></div>
+    </div>
     <div id="context-menu" class="hidden">
       <button data-ctx="add-child">Ajouter un enfant</button>
       <button data-ctx="add-before">Ajouter au-dessus</button>
