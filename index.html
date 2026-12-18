@@ -29,6 +29,7 @@
       <section id="project-screen" class="screen hidden">
         <div id="menubar-zone"></div>
         <nav id="menubar">
+          <button id="menubar-home" title="Retour à l'accueil">🏰</button>
           <div class="menu">
             <button class="menu-btn">Fichier</button>
             <div class="dropdown">
@@ -103,13 +104,13 @@
             <ul id="search-results"></ul>
           </div>
           <ul id="tree" class="tree"></ul>
-          <div id="characters-section">
-            <div class="panel-header">Personnages <button id="btn-add-character" class="btn small">＋</button></div>
-            <ul id="characters-list" class="panel-list"></ul>
-          </div>
           <div id="trash-section">
             <div class="trash-header">🗑 Corbeille</div>
             <ul id="trash" class="tree trash"></ul>
+          </div>
+          <div id="characters-section">
+            <div class="panel-header">Personnages <button id="btn-add-character" class="btn small">＋</button></div>
+            <ul id="characters-list" class="panel-list"></ul>
           </div>
         </aside>
 
@@ -198,6 +199,14 @@
       </div>
     </div>
 
+    <div id="context-menu" class="hidden">
+      <button data-ctx="add-child">Ajouter un enfant</button>
+      <button data-ctx="add-before">Ajouter au-dessus</button>
+      <button data-ctx="add-after">Ajouter en dessous</button>
+      <hr />
+      <button data-ctx="rename">Renommer (F2)</button>
+      <button data-ctx="delete">Envoyer à la corbeille</button>
+    </div>
     <div id="print-area"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

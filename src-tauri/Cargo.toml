@@ -1,6 +1,6 @@
 [package]
 name = "browcocoon"
-version = "0.4.0"
+version = "0.4.1"
 description = "Version Tauri de WorldCocoon — logiciel d'écriture longue 100 % local"
 edition = "2021"
 
