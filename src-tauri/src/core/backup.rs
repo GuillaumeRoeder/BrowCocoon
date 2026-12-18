@@ -28,7 +28,7 @@ pub fn create_backup(root: &Path) -> Result<String, String> {
     let mut zip = zip::ZipWriter::new(file);
     let options: zip::write::FileOptions<'static, ()> =
         zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-    walk_zip(root, root, &mut zip, &options)?;
+    zip_dir(root, root, &mut zip, &options)?;
     zip.finish().map_err(|e| e.to_string())?;
     prune(root, max_backups(root));
     Ok(name)
@@ -41,10 +41,10 @@ fn max_backups(root: &Path) -> usize {
         .unwrap_or(DEFAULT_MAX_BACKUPS)
 }
 
-fn walk_zip(
+pub fn zip_dir<W: std::io::Write + std::io::Seek>(
     root: &Path,
     dir: &Path,
-    zip: &mut zip::ZipWriter<fs::File>,
+    zip: &mut zip::ZipWriter<W>,
     options: &zip::write::FileOptions<'static, ()>,
 ) -> Result<(), String> {
     for entry in fs::read_dir(dir).map_err(|e| e.to_string())? {
@@ -56,7 +56,7 @@ fn walk_zip(
         let name = rel.to_string_lossy().replace('\\', "/");
         if path.is_dir() {
             zip.add_directory(name.clone() + "/", *options).map_err(|e| e.to_string())?;
-            walk_zip(root, &path, zip, options)?;
+            zip_dir(root, &path, zip, options)?;
         } else {
             zip.start_file(name, *options).map_err(|e| e.to_string())?;
             let mut f = fs::File::open(&path).map_err(|e| e.to_string())?;

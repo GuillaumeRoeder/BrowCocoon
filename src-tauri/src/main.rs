@@ -4,7 +4,7 @@
 
 mod core;
 
-use core::{ai, backup, exporters, project, recents, search, spell, stats, storage};
+use core::{ai, backup, crypto, exporters, project, recents, search, spell, stats, storage};
 use serde_json::{json, Value};
 use std::path::Path;
 
@@ -145,6 +145,18 @@ fn set_ai_key(key: String) -> Result<(), String> {
     std::fs::write(recents::config_dir().join("mistral_api_key.txt"), key).map_err(|e| e.to_string())
 }
 
+/// Exporte le cocon chiffré (AES-256-GCM, mot de passe) vers un fichier .bcco.
+#[tauri::command]
+fn export_encrypted(path: String, out_path: String, password: String) -> Result<(), String> {
+    crypto::export_encrypted(Path::new(&path), Path::new(&out_path), &password)
+}
+
+/// Importe un cocon chiffré (.bcco) dans `dest_dir`.
+#[tauri::command]
+fn import_encrypted(file_path: String, dest_dir: String, password: String) -> Result<(), String> {
+    crypto::import_encrypted(Path::new(&file_path), Path::new(&dest_dir), &password)
+}
+
 /// Crée une sauvegarde manuelle du cocon.
 #[tauri::command]
 fn create_backup(path: String) -> Result<String, String> {
@@ -246,6 +258,8 @@ fn main() {
             ai_chat,
             get_ai_key,
             set_ai_key,
+            export_encrypted,
+            import_encrypted,
             create_backup,
             list_backups,
             restore_backup,
