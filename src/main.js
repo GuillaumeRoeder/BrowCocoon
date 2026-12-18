@@ -54,7 +54,12 @@ async function refreshRecents() {
     del.onclick = async (e) => {
       e.stopPropagation();
       if (!confirm(`Supprimer définitivement le projet « ${r.name} » (${r.path}) ?\nCette action est irréversible.`)) return;
-      await invoke("delete_project", { path: r.path });
+      try {
+        const msg = await invoke("delete_project", { path: r.path });
+        alert(msg);
+      } catch (err) {
+        alert("Suppression impossible : " + err);
+      }
       refreshRecents();
     };
     li.append(name, path, del);

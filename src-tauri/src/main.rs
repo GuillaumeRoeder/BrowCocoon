@@ -28,6 +28,12 @@ fn create_project(parent_dir: String, name: String, language: String) -> Result<
 #[tauri::command]
 fn open_project(path: String) -> Result<Value, String> {
     let mut root = Path::new(&path).to_path_buf();
+    if !root.exists() {
+        let _ = recents::remove_recent(&path);
+        return Err(format!(
+            "« {path} » est introuvable (dossier déplacé ou supprimé). Le projet a été retiré de la liste des récents."
+        ));
+    }
     if storage::load_project(&root).is_none() {
         let children: Vec<_> = std::fs::read_dir(&root)
             .map_err(|e| e.to_string())?
@@ -268,16 +274,17 @@ fn main() {
         .expect("erreur au lancement de BrowCocoon");
 }
 
-/// Supprime un cocon du disque (uniquement s'il contient bien un project.json) et des récents.
+/// Retire un projet de la liste des récents ; supprime le dossier du disque uniquement s'il contient
+/// bien un project.json (sinon le dossier était déjà déplacé/supprimé : on nettoie juste le récent).
 #[tauri::command]
-fn delete_project(path: String) -> Result<(), String> {
+fn delete_project(path: String) -> Result<String, String> {
     let root = Path::new(&path);
+    let _ = recents::remove_recent(&path);
     if storage::load_project(root).is_none() {
-        return Err(format!("« {path} » n'est pas un cocon, suppression refusée."));
+        return Ok(format!("« {path} » ne contient plus de cocon : retiré de la liste des récents (dossier inchangé)."));
     }
     std::fs::remove_dir_all(root).map_err(|e| e.to_string())?;
-    let _ = recents::remove_recent(&path);
-    Ok(())
+    Ok(format!("Projet « {path} » supprimé du disque et des récents."))
 }
 
 /// Recherche dans tout le projet : liste des nodes avec nombre d'occurrences et extrait.
