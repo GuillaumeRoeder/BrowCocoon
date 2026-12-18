@@ -300,7 +300,7 @@ body.no-project .menu[data-menu="exporter"] .menu-btn {
 .panel-list li:hover { background: var(--accent-soft); }
 .panel-list .sub { color: var(--muted); font-size: 0.75rem; }
 .panel-list button { border: none; background: transparent; cursor: pointer; color: inherit; }
-#trash-section { border-top: 1px solid var(--border); }
+#trash-section { border-top: 1px dashed var(--border); opacity: 0.85; }
 .trash-row .node-title { color: var(--muted); font-style: italic; }
 .trash-row button { border: none; background: transparent; cursor: pointer; }
 
