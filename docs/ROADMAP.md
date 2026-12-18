@@ -41,6 +41,7 @@ du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dan
 
 - [x] **Barre de menus** façon desktop : Fichier (Nouveau/Ouvrir/Accueil/Quitter) · Projet (Renommer, Statistiques) · **Exporter** (PDF/ODT/DOCX, retirés de la barre d'outils) · Affichage (thèmes, mode sans distraction F11, sons, barre rétractable) · Aide (mises à jour, à propos)
 - [x] **Barre de menus rétractable** : repliée, elle réapparaît quand la souris monte dans les 10 px du haut de la fenêtre (bouton ▴ pour basculer)
+- [ ] **Corbeille pliable** comme un dossier de l'arbre (cliquer sur « 🗑 Corbeille » replie/déplie la liste, chevron ▸/▾)
 - [ ] Menu contextuel (clic droit) sur les nodes
 - [ ] États désactivés (ex. menus grisés sans projet ouvert)
 
