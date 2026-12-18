@@ -23,17 +23,39 @@ fn create_project(parent_dir: String, name: String, language: String) -> Result<
 }
 
 /// Ouvre un cocon existant (crée la racine « Livre » si absente) et l'ajoute aux récents.
+/// Si `path` n'est pas un cocon mais contient un unique sous-dossier cocon, on descend dedans
+/// (cas fréquent : l'utilisateur sélectionne le dossier parent créé par WorldCocoon).
 #[tauri::command]
 fn open_project(path: String) -> Result<Value, String> {
-    let root = Path::new(&path);
-    let mut data = storage::load_project(root)
-        .ok_or_else(|| format!("« {path} » n'est pas un cocon (project.json introuvable)"))?;
+    let mut root = Path::new(&path).to_path_buf();
+    if storage::load_project(&root).is_none() {
+        let children: Vec<_> = std::fs::read_dir(&root)
+            .map_err(|e| e.to_string())?
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| p.is_dir() && storage::load_project(p).is_some())
+            .collect();
+        if children.len() == 1 {
+            root = children.into_iter().next().unwrap();
+        } else if children.len() > 1 {
+            return Err(format!(
+                "« {path} » contient plusieurs cocons ({}). Sélectionne le dossier du cocon lui-même (celui qui contient project.json).",
+                children.iter().filter_map(|p| p.file_name()).filter_map(|n| n.to_str()).collect::<Vec<_>>().join(", ")
+            ));
+        } else {
+            return Err(format!(
+                "« {path} » n'est pas un cocon : sélectionne le dossier du projet lui-même (celui qui contient project.json, ex. <racine>/<nom du projet>)."
+            ));
+        }
+    }
+    let mut data = storage::load_project(&root)
+        .ok_or_else(|| format!("« {} » n'est pas un cocon (project.json introuvable)", root.display()))?;
     project::normalize(&mut data);
     project::ensure_root(&mut data);
     if let Some(name) = data.get("name").and_then(Value::as_str) {
-        let _ = recents::add_recent(&path, name);
+        let _ = recents::add_recent(&root.to_string_lossy(), name);
     }
-    Ok(json!({ "root": path, "data": data }))
+    Ok(json!({ "root": root.to_string_lossy(), "data": data }))
 }
 
 /// Persiste l'arbre des nodes envoyé par le frontend.

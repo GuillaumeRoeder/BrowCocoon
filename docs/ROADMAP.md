@@ -49,6 +49,13 @@ du « cocon » est identique : les projets WorldCocoon s'ouvrent directement dan
 - [ ] Board façon Canva (canvas HTML), correcteur Hunspell (crate Rust `hunspell-rs`)
 - [ ] Chat IA Mistral, synchro cloud chiffrée AES-256-GCM, backups
 
+## Compatibilité WorldCocoon (Python) ✅
+
+- [x] Même format de cocon (`project.json` + `documents/*.html`) : test permanent `loads_worldcocoon_python_project`
+- [x] Import facilité : si le dossier choisi n'est pas un cocon mais contient un unique sous-dossier cocon, on y descend automatiquement ; sinon message explicite
+- [x] Notes Python (liste de textes) converties en texte à l'ouverture ; arbre, personnages, glossaire identiques
+- [ ] Wiki Python en arborescence → affiché en liste plate (les sous-notes ne sont pas encore visibles)
+
 ## En continu
 
 - Tests : `cargo test` + `cargo clippy -D warnings` pour le cœur + checklist manuel (voir README)
