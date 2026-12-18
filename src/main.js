@@ -160,7 +160,7 @@ function renderNode(node) {
   const title = document.createElement("span");
   title.className = "node-title";
   title.textContent = node.title || "(sans titre)";
-  title.ondblclick = () => renameNode(node);
+  title.ondblclick = (e) => { e.stopPropagation(); startInlineRename(row, node, title); };
   row.appendChild(title);
   if (node.type === "node" && !node.root) {
     const actions = document.createElement("span");
@@ -177,6 +177,7 @@ function renderNode(node) {
     row.appendChild(actions);
   }
   row.onclick = () => selectNode(node);
+  row.addEventListener("contextmenu", (e) => showContextMenu(e, node));
   setupDragDrop(row, node);
   li.appendChild(row);
   if (node.children && node.children.length) {
@@ -265,12 +266,67 @@ async function addChild(parent) {
   if (fresh) selectNode(fresh);
 }
 
-async function renameNode(node) {
-  const newTitle = prompt("Nouveau titre :", node.title || "");
-  if (newTitle === null || newTitle === node.title) return;
+async function renameNode(node, newTitle) {
+  if (newTitle === null || newTitle === undefined || newTitle === node.title) return;
   await invoke("rename_node", { path: state.root, id: node.id, title: newTitle });
   await reloadProject();
 }
+
+/* Renommage inline : le titre devient un champ éditable */
+function startInlineRename(row, node, titleEl) {
+  if (node.root) return;
+  const input = document.createElement("input");
+  input.className = "node-title-input";
+  input.value = node.title || "";
+  titleEl.replaceWith(input);
+  input.focus();
+  input.select();
+  const commit = () => renameNode(node, input.value.trim());
+  input.addEventListener("blur", commit);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); input.blur(); }
+    if (e.key === "Escape") { input.value = node.title || ""; input.blur(); }
+    e.stopPropagation();
+  });
+  row.onclick = (e) => e.stopPropagation();
+}
+
+/* ---------- Menu contextuel (clic droit sur un node) ---------- */
+
+let ctxNode = null;
+
+function showContextMenu(e, node) {
+  e.preventDefault();
+  ctxNode = node;
+  const menu = $("#context-menu");
+  menu.classList.remove("hidden");
+  menu.style.left = Math.min(e.clientX, window.innerWidth - 200) + "px";
+  menu.style.top = Math.min(e.clientY, window.innerHeight - 220) + "px";
+}
+
+document.addEventListener("click", () => $("#context-menu").classList.add("hidden"));
+$("#context-menu").addEventListener("click", async (e) => {
+  const action = e.target.dataset.ctx;
+  if (!action || !ctxNode) return;
+  $("#context-menu").classList.add("hidden");
+  const node = ctxNode;
+  if (action === "add-child") await addChild(node);
+  else if (action === "rename") {
+    const row = document.querySelector(`.node-row[data-id="${node.id}"] .node-title`);
+    if (row) startInlineRename(row.closest(".node-row"), node, row);
+  } else if (action === "delete") await deleteNode(node);
+  else if (action === "add-before" || action === "add-after") {
+    const loc = findParent(state.data.tree, node.id);
+    const parentId = loc && loc.parent ? loc.parent.id : null;
+    const newNode = await addChildNode(parentId, "Nouveau node");
+    let index = loc ? loc.index : 0;
+    if (action === "add-after") index += 1;
+    await invoke("move_node", { path: state.root, id: newNode.id, newParentId: parentId, index });
+    await reloadProject();
+    const fresh = findNode(state.data.tree, newNode.id);
+    if (fresh) selectNode(fresh);
+  }
+});
 
 async function deleteNode(node) {
   if (!confirm(`Envoyer « ${node.title} » à la corbeille ?`)) return;
@@ -945,6 +1001,15 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     if (state.root) document.body.classList.toggle("focus-mode");
   }
+  if (e.key === "F2" && state.currentDocId) {
+    e.preventDefault();
+    const node = findNode(state.data.tree, state.currentDocId);
+    if (node) {
+      const row = document.querySelector(`.node-row[data-id="${node.id}"]`);
+      const titleEl = row && row.querySelector(".node-title");
+      if (row && titleEl) startInlineRename(row, node, titleEl);
+    }
+  }
 });
 
 $("#find-input").addEventListener("keydown", (e) => {
@@ -954,6 +1019,7 @@ $("#find-input").addEventListener("keydown", (e) => {
 $("#btn-new-project").onclick = newProject;
 $("#btn-open-project").onclick = openProjectDialog;
 $("#btn-home").onclick = goHome;
+$("#menubar-home").onclick = goHome;
 $("#theme-select").onchange = (e) => applyTheme(e.target.value);
 $("#btn-add-root").onclick = async () => {
   const node = await addChildNode(null, "Nouveau node");

@@ -179,6 +179,45 @@ body.menubar-hidden #menubar { transform: translateY(-100%); position: absolute;
 .dropdown-label { font-size: 0.75rem; color: var(--muted); padding: 0.2rem 0.7rem; }
 .theme-option.current::after { content: " ✓"; color: var(--accent); }
 #menubar-toggle { margin-left: auto; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.8rem; padding: 0.2rem 0.5rem; }
+#menubar-home { border: none; background: transparent; font-size: 1rem; cursor: pointer; padding: 0.2rem 0.4rem; border-radius: 6px; }
+#menubar-home:hover { background: var(--accent-soft); }
+
+/* Menu contextuel (clic droit sur un node) */
+#context-menu {
+  position: fixed;
+  z-index: 200;
+  min-width: 12rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px var(--shadow);
+  padding: 0.3rem;
+  display: flex;
+  flex-direction: column;
+}
+#context-menu button {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding: 0.4rem 0.7rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+#context-menu button:hover { background: var(--accent-soft); }
+#context-menu hr { border: none; border-top: 1px solid var(--border); margin: 0.3rem 0; width: 100%; }
+
+/* Renommage inline dans l'arbre */
+.node-title-input {
+  flex: 1;
+  font: inherit;
+  padding: 0.1rem 0.3rem;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+}
 #sidebar {
   width: 16rem;
   border-right: 1px solid var(--border);
