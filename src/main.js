@@ -823,6 +823,7 @@ document.querySelectorAll(".tab").forEach((tab) => {
     tab.classList.add("active");
     $("#wiki-pane").classList.toggle("hidden", tab.dataset.tab !== "wiki");
     $("#glossary-pane").classList.toggle("hidden", tab.dataset.tab !== "glossary");
+    $("#chat-pane").classList.toggle("hidden", tab.dataset.tab !== "chat");
   };
 });
 
@@ -940,6 +941,11 @@ async function runMenuAction(action) {
       await invoke("set_project_field", { path: state.root, key: "name", value: name.trim() });
       state.data.name = name.trim();
       $("#project-name").textContent = state.data.name;
+      break;
+    }
+    case "set-api-key": {
+      const key = prompt("Clé API Mistral (stockée localement, jamais dans le cocon) :", await invoke("get_ai_key"));
+      if (key !== null) await invoke("set_ai_key", { key });
       break;
     }
     case "stats": $("#btn-stats").click(); break;
@@ -1193,6 +1199,49 @@ $("#btn-board").onclick = () => {
   $(".paper-scroll").classList.toggle("hidden", toBoard);
   $("#btn-board").textContent = toBoard ? "✏️" : "🗺";
   if (toBoard) renderBoard();
+};
+
+/* ---------- Chat IA Mistral ---------- */
+
+const chatHistory = [];
+
+function addChatMsg(role, content, isError = false) {
+  const div = document.createElement("div");
+  div.className = "chat-msg " + role + (isError ? " error" : "");
+  div.textContent = content;
+  const box = $("#chat-messages");
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendChat() {
+  const input = $("#chat-input");
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  chatHistory.push(["user", text]);
+  addChatMsg("user", text);
+  addChatMsg("assistant", "…");
+  const box = $("#chat-messages");
+  const pending = box.lastChild;
+  try {
+    const apiKey = await invoke("get_ai_key");
+    const reply = await invoke("ai_chat", { messages: chatHistory, context: null, apiKey });
+    chatHistory.push(["assistant", reply.content]);
+    pending.textContent = reply.content;
+  } catch (e) {
+    pending.textContent = String(e);
+    pending.classList.add("error");
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+$("#chat-send").onclick = sendChat;
+$("#chat-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); sendChat(); } });
+$("#btn-chat-context").onclick = () => {
+  const text = ($("#editor").textContent || "").trim();
+  if (text) addChatMsg("assistant", `Contexte ajouté : extrait du node courant (${text.length} caractères).`);
+  chatHistory.push(["system", `Contexte : ${text.slice(0, 6000)}`]);
 };
 
 /* ---------- Raccourcis clavier & navigation ---------- */

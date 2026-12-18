@@ -4,7 +4,7 @@
 
 mod core;
 
-use core::{backup, exporters, project, recents, search, spell, stats, storage};
+use core::{ai, backup, exporters, project, recents, search, spell, stats, storage};
 use serde_json::{json, Value};
 use std::path::Path;
 
@@ -126,6 +126,25 @@ fn spellcheck_text(text: String) -> Result<Vec<spell::Misspelling>, String> {
     spell::check_text(&text)
 }
 
+/// Chat IA Mistral. La clé API est fournie par le frontend (stockée hors du cocon).
+#[tauri::command]
+async fn ai_chat(messages: Vec<(String, String)>, context: Option<String>, api_key: String) -> Result<ai::ChatReply, String> {
+    ai::chat(messages, context, &api_key).await
+}
+
+/// Clé API Mistral stockée localement (hors cocon).
+#[tauri::command]
+fn get_ai_key() -> Result<String, String> {
+    let file = recents::config_dir().join("mistral_api_key.txt");
+    Ok(std::fs::read_to_string(file).unwrap_or_default().trim().to_string())
+}
+
+#[tauri::command]
+fn set_ai_key(key: String) -> Result<(), String> {
+    std::fs::create_dir_all(recents::config_dir()).map_err(|e| e.to_string())?;
+    std::fs::write(recents::config_dir().join("mistral_api_key.txt"), key).map_err(|e| e.to_string())
+}
+
 /// Crée une sauvegarde manuelle du cocon.
 #[tauri::command]
 fn create_backup(path: String) -> Result<String, String> {
@@ -224,6 +243,9 @@ fn main() {
             remove_recent,
             delete_project,
             spellcheck_text,
+            ai_chat,
+            get_ai_key,
+            set_ai_key,
             create_backup,
             list_backups,
             restore_backup,
