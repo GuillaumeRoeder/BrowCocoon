@@ -956,6 +956,25 @@ async function runMenuAction(action) {
       $("#menu-retractable").textContent = state.menubarRetractable ? "Barre de menus rétractable ☑" : "Barre de menus rétractable ☐";
       document.body.classList.toggle("menubar-hidden", state.menubarRetractable && !document.body.classList.contains("focus-mode"));
       break;
+    case "create-backup": {
+      const name = await invoke("create_backup", { path: state.root });
+      alert(`Sauvegarde créée : ${name}`);
+      break;
+    }
+    case "restore-backup": {
+      const backups = await invoke("list_backups", { path: state.root });
+      if (!backups.length) { alert("Aucune sauvegarde disponible."); break; }
+      const choice = prompt("Sauvegardes disponibles (la plus récente en premier) :\n" +
+        backups.map((b, i) => `${i + 1}. ${b[0]} (${(b[1] / 1024).toFixed(0)} Ko)`).join("\n") +
+        "\n\nNuméro de la sauvegarde à restaurer :");
+      const i = parseInt(choice || "", 10) - 1;
+      if (isNaN(i) || !backups[i]) break;
+      if (!confirm(`Restaurer la sauvegarde ${backups[i][0]} ? Le contenu actuel du cocon sera écrasé.`)) break;
+      await invoke("restore_backup", { path: state.root, name: backups[i][0] });
+      await openProject(state.root);
+      alert("Sauvegarde restaurée.");
+      break;
+    }
     case "check-updates": $("#btn-check-updates").click(); break;
     case "about": {
       const v = await getVersion();
