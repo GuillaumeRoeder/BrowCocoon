@@ -1356,10 +1356,18 @@ $("#btn-check-updates").onclick = async () => {
     const current = await getVersion();
     const update = await check();
     if (update && isNewer(update.version, current)) {
-      if (confirm(`Mise à jour ${update.version} disponible (version actuelle : ${current}). Télécharger et installer maintenant ?`)) {
-        await update.downloadAndInstall();
-        await relaunch();
-      }
+      $("#update-dialog-text").textContent = `La version ${update.version} est disponible (vous avez la ${current}). Télécharger et installer maintenant ? L'application redémarrera.`;
+      $("#update-dialog").classList.remove("hidden");
+      $("#update-install").onclick = async () => {
+        $("#update-dialog").classList.add("hidden");
+        try {
+          await update.downloadAndInstall();
+          await relaunch();
+        } catch (e) {
+          alert("Installation de la mise à jour échouée : " + e);
+        }
+      };
+      $("#update-later").onclick = () => $("#update-dialog").classList.add("hidden");
     } else {
       alert(`BrowCocoon est à jour (version ${current}).`);
     }
