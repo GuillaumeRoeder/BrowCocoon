@@ -1196,6 +1196,7 @@ $("#btn-board").onclick = () => {
 };
 
 /* ---------- Raccourcis clavier & navigation ---------- */
+document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.shiftKey) {
     e.preventDefault();
     if (!state.root) return;
