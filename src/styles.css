@@ -179,6 +179,13 @@ body.menubar-hidden #menubar { transform: translateY(-100%); position: absolute;
 .dropdown-label { font-size: 0.75rem; color: var(--muted); padding: 0.2rem 0.7rem; }
 .theme-option.current::after { content: " ✓"; color: var(--accent); }
 #menubar-toggle { margin-left: auto; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.8rem; padding: 0.2rem 0.5rem; }
+
+/* Menus désactivés quand aucun projet n'est ouvert */
+body.no-project .menu[data-menu="projet"] .menu-btn,
+body.no-project .menu[data-menu="exporter"] .menu-btn {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 #menubar-home { border: none; background: transparent; font-size: 1rem; cursor: pointer; padding: 0.2rem 0.4rem; border-radius: 6px; }
 #menubar-home:hover { background: var(--accent-soft); }
 
@@ -265,7 +272,15 @@ body.menubar-hidden #menubar { transform: translateY(-100%); position: absolute;
   justify-content: space-between;
   align-items: center;
   border-top: 1px solid var(--border);
+  width: 100%;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
+.trash-header:hover { color: var(--text); }
+#trash-chevron { display: inline-block; width: 0.9rem; }
 .panel-list { list-style: none; margin: 0; padding: 0.2rem 0.4rem; font-size: 0.85rem; }
 .panel-list li {
   display: flex;

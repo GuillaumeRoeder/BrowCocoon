@@ -39,14 +39,14 @@
               <button data-action="quit">Quitter</button>
             </div>
           </div>
-          <div class="menu">
+          <div class="menu" data-menu="projet">
             <button class="menu-btn">Projet</button>
             <div class="dropdown">
               <button data-action="rename-project">Renommer le projet…</button>
               <button data-action="stats">Statistiques…</button>
             </div>
           </div>
-          <div class="menu">
+          <div class="menu" data-menu="exporter">
             <button class="menu-btn">Exporter</button>
             <div class="dropdown">
               <button data-action="export-pdf">Manuscrit en PDF…</button>
@@ -104,8 +104,8 @@
           </div>
           <ul id="tree" class="tree"></ul>
           <div id="trash-section">
-            <div class="trash-header">🗑 Corbeille</div>
-            <ul id="trash" class="tree trash"></ul>
+            <button id="trash-toggle" class="trash-header"><span id="trash-chevron">▸</span> 🗑 Corbeille</button>
+            <ul id="trash" class="tree trash hidden"></ul>
           </div>
           <div id="characters-section">
             <div class="panel-header">Personnages <button id="btn-add-character" class="btn small">＋</button></div>
