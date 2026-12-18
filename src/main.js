@@ -103,6 +103,7 @@ async function openProject(root) {
     $("#project-name").textContent = state.data.name;
     $("#home-screen").classList.add("hidden");
     $("#project-screen").classList.remove("hidden");
+    setNoProject(false);
     applyWarmthFromData();
     renderTree();
     renderTrash();
@@ -992,10 +993,26 @@ async function goHome() {
   document.body.classList.remove("focus-mode");
   $("#project-screen").classList.add("hidden");
   $("#home-screen").classList.remove("hidden");
+  setNoProject(true);
   refreshRecents();
 }
 
-/* ---------- Raccourcis clavier & navigation ---------- */
+/* Corbeille pliable comme un dossier */
+$("#trash-toggle").onclick = () => {
+  const ul = $("#trash");
+  const hidden = ul.classList.toggle("hidden");
+  $("#trash-chevron").textContent = hidden ? "▸" : "▾";
+};
+
+/* Menus Projet/Exporter désactivés sans projet ouvert */
+function setNoProject(on) {
+  document.body.classList.toggle("no-project", on);
+}
+document.querySelectorAll('.menu[data-menu="projet"] .menu-btn, .menu[data-menu="exporter"] .menu-btn').forEach((btn) => {
+  btn.addEventListener("click", (e) => {
+    if (document.body.classList.contains("no-project")) { e.stopPropagation(); e.preventDefault(); }
+  });
+});
 
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.shiftKey) {
@@ -1075,6 +1092,7 @@ function isNewer(a, b) {
 
 /* ---------- Init ---------- */
 
+setNoProject(true);
 invoke("get_theme").then(applyTheme);
 getVersion().then((v) => { $("#app-version").textContent = "v" + v; });
 refreshRecents();
