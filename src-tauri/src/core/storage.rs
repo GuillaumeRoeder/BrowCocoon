@@ -35,6 +35,12 @@ pub fn documents_dir(root: &Path) -> PathBuf {
     root.join(DOCUMENTS_DIR)
 }
 
+/// Dossier temporaire unique pour les tests.
+#[cfg(test)]
+pub fn tmp_root() -> PathBuf {
+    std::env::temp_dir().join(format!("browcocoon-test-{}", uuid::Uuid::new_v4()))
+}
+
 /// Chemin du fichier HTML d'un document.
 pub fn document_path(root: &Path, doc_id: &str) -> PathBuf {
     documents_dir(root).join(format!("{doc_id}.html"))
@@ -91,11 +97,6 @@ pub fn write_document(root: &Path, doc_id: &str, html: &str) -> Result<(), Strin
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn tmp_root() -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("browcocoon-test-{}", uuid::Uuid::new_v4()));
-        dir
-    }
 
     #[test]
     fn sanitize_replaces_invalid_chars() {

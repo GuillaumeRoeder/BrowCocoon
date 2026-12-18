@@ -4,7 +4,7 @@
 
 mod core;
 
-use core::{exporters, project, recents, search, stats, storage};
+use core::{backup, exporters, project, recents, search, stats, storage};
 use serde_json::{json, Value};
 use std::path::Path;
 
@@ -105,9 +105,37 @@ fn read_document(path: String, doc_id: String) -> Result<String, String> {
 }
 
 /// Écrit le HTML d'un document.
+/// Sauvegarde le document et déclenche une backup auto tous les `auto_backup_every` sauvegardes (défaut 50).
 #[tauri::command]
 fn write_document(path: String, doc_id: String, html: String) -> Result<(), String> {
-    storage::write_document(Path::new(&path), &doc_id, &html)
+    let root = Path::new(&path);
+    storage::write_document(root, &doc_id, &html)?;
+    let mut data = recents::load_data(&path)?;
+    let count = data.get("save_count").and_then(Value::as_u64).unwrap_or(0) + 1;
+    project::set_field(&mut data, "save_count", json!(count));
+    let every = data.get("auto_backup_every").and_then(Value::as_u64).unwrap_or(50);
+    if every > 0 && count % every == 0 {
+        let _ = backup::create_backup(root);
+    }
+    storage::save_project(root, &mut data)
+}
+
+/// Crée une sauvegarde manuelle du cocon.
+#[tauri::command]
+fn create_backup(path: String) -> Result<String, String> {
+    backup::create_backup(Path::new(&path))
+}
+
+/// Liste les backups du cocon (nom, taille), plus récent d'abord.
+#[tauri::command]
+fn list_backups(path: String) -> Result<Vec<(String, u64)>, String> {
+    backup::list_backups(Path::new(&path))
+}
+
+/// Restaure un backup dans le cocon (écrase les fichiers actuels).
+#[tauri::command]
+fn restore_backup(path: String, name: String) -> Result<(), String> {
+    backup::restore_backup(Path::new(&path), &name)
 }
 
 /// Déplace un node (glisser-déposer) sous un nouveau parent, à l'index donné.
@@ -189,6 +217,9 @@ fn main() {
             list_recents,
             remove_recent,
             delete_project,
+            create_backup,
+            list_backups,
+            restore_backup,
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de BrowCocoon");
