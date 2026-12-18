@@ -6,5 +6,6 @@ pub mod exporters;
 pub mod project;
 pub mod recents;
 pub mod search;
+pub mod spell;
 pub mod stats;
 pub mod storage;

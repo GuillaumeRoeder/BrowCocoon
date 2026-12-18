@@ -5,6 +5,7 @@ description = "Version Tauri de WorldCocoon — logiciel d'écriture longue 100 
 edition = "2021"
 
 [build-dependencies]
+# lien avec la libhunspell C système (apt: libhunspell-dev)
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
