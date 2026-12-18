@@ -188,9 +188,22 @@ fn main() {
             set_theme,
             list_recents,
             remove_recent,
+            delete_project,
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de BrowCocoon");
+}
+
+/// Supprime un cocon du disque (uniquement s'il contient bien un project.json) et des récents.
+#[tauri::command]
+fn delete_project(path: String) -> Result<(), String> {
+    let root = Path::new(&path);
+    if storage::load_project(root).is_none() {
+        return Err(format!("« {path} » n'est pas un cocon, suppression refusée."));
+    }
+    std::fs::remove_dir_all(root).map_err(|e| e.to_string())?;
+    let _ = recents::remove_recent(&path);
+    Ok(())
 }
 
 /// Recherche dans tout le projet : liste des nodes avec nombre d'occurrences et extrait.

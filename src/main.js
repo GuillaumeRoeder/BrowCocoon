@@ -47,23 +47,40 @@ async function refreshRecents() {
     const path = document.createElement("span");
     path.className = "path";
     path.textContent = r.path;
-    li.append(name, path);
+    const del = document.createElement("button");
+    del.className = "btn small";
+    del.textContent = "🗑";
+    del.title = "Supprimer ce projet du disque";
+    del.onclick = async (e) => {
+      e.stopPropagation();
+      if (!confirm(`Supprimer définitivement le projet « ${r.name} » (${r.path}) ?\nCette action est irréversible.`)) return;
+      await invoke("delete_project", { path: r.path });
+      refreshRecents();
+    };
+    li.append(name, path, del);
     li.onclick = () => openProject(r.path);
     ul.appendChild(li);
   }
 }
 
 async function newProject() {
+  $("#np-name").value = "";
+  $("#new-project-dialog").classList.remove("hidden");
+  $("#np-name").focus();
+}
+
+$("#np-create").onclick = async () => {
+  const name = $("#np-name").value.trim() || "Nouveau cocon";
+  $("#new-project-dialog").classList.add("hidden");
   try {
     const parentDir = await open({ directory: true, title: "Choisir le dossier racine du cocon" });
     if (!parentDir) return;
-    const name = $("#new-project-name").value.trim() || "Nouveau cocon";
     const result = await invoke("create_project", { parentDir, name, language: "fr" });
     await openProject(result.root);
   } catch (e) {
     alert("Erreur lors de la création du projet : " + e);
   }
-}
+};
 
 async function openProjectDialog() {
   try {
@@ -1016,6 +1033,9 @@ $("#find-input").addEventListener("keydown", (e) => {
   if (e.key === "Enter") { e.preventDefault(); e.shiftKey ? findStep(-1) : findStep(1); }
 });
 
+$("#np-name").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); $("#np-create").click(); }
+});
 $("#btn-new-project").onclick = newProject;
 $("#btn-open-project").onclick = openProjectDialog;
 $("#btn-home").onclick = goHome;

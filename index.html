@@ -15,7 +15,6 @@
           <h1>BrowCocoon <span id="app-version" class="app-version"></span></h1>
           <p class="tagline">Créer son monde dans un cocon — 100 % local.</p>
           <div class="home-actions">
-            <input id="new-project-name" type="text" placeholder="Nom du nouveau projet" />
             <button id="btn-new-project" class="btn primary">Nouveau projet…</button>
             <button id="btn-open-project" class="btn">Ouvrir un projet…</button>
             <button id="btn-check-updates" class="btn">Rechercher des mises à jour…</button>
@@ -206,6 +205,16 @@
       <hr />
       <button data-ctx="rename">Renommer (F2)</button>
       <button data-ctx="delete">Envoyer à la corbeille</button>
+    </div>
+    <div id="new-project-dialog" class="modal hidden">
+      <div class="modal-card">
+        <h2>Nouveau projet</h2>
+        <input id="np-name" type="text" placeholder="Nom du projet" />
+        <div class="modal-actions">
+          <button id="np-create" class="btn primary">Créer</button>
+          <button class="btn" onclick="document.getElementById('new-project-dialog').classList.add('hidden')">Annuler</button>
+        </div>
+      </div>
     </div>
     <div id="print-area"></div>
     <script type="module" src="/src/main.js"></script>
