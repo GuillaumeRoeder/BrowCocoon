@@ -1,7 +1,7 @@
 {
   "name": "browcocoon",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Version Tauri de WorldCocoon — logiciel d'écriture longue 100 % local",
   "type": "module",
   "scripts": {
